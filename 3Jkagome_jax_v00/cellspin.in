@@ -1,0 +1,38 @@
+# 27-site 3J kagome magnetic unit cell (from kagome_test_DM_06.jl, DM=0)
+# Lattice vectors (a=b=6, gamma=120 deg; nearest-neighbor bond length = 1)
+6 0
+-3 3*sqrt(3)
+# Number of spins in magnetic unit cell
+27
+# Fractional coordinates in the 27-site supercell basis (A1, A2):
+# Sites 1..6: J_h hexagon 1
+0 0
+1/6 0
+0 1/6
+2/6 1/6
+2/6 2/6
+1/6 2/6
+# Sites 7..12: J_h hexagon 2
+3/6 0
+4/6 0
+4/6 5/6
+3/6 4/6
+2/6 5/6
+2/6 4/6
+# Sites 13..18: J_h hexagon 3
+0 3/6
+0 4/6
+5/6 2/6
+5/6 4/6
+4/6 3/6
+4/6 2/6
+# Sites 19..27: bridging sites (each connected to 2 J1 + 2 J2 bonds)
+1/6 4/6
+2/6 3/6
+3/6 2/6
+4/6 1/6
+4/6 4/6
+2/6 0
+5/6 0
+0 2/6
+0 5/6

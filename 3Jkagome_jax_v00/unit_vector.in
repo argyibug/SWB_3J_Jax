@@ -1,0 +1,5 @@
+# 27-site 3J kagome supercell lattice vectors (from kagome_test_DM_06.jl: a=b=6, gamma=120 deg)
+# A1 = (6, 0), A2 = (-3, 3*sqrt(3))
+2
+6 0
+-3 3*sqrt(3)
