@@ -44,6 +44,7 @@ from IO import (
 
 VALID_MODES = ("zero_temp", "finite_temp", "gaussian")
 VALID_ANSATZE = ("auto", "order13", "q0", "sqrt3")
+AUTO_CANDIDATE_ANSATZE = ("order13", "q0", "sqrt3")
 
 
 # =====================================================================
@@ -679,7 +680,8 @@ class SaddlePointOptimizer:
         """
         主优化入口:
         - 若提供 A_init/B_init，直接温启动求解；
-        - 若 ansatz == "auto"，比较 "order13" 与 "q0" 两个物理分支，选能量最低的收敛解；
+        - 若 ansatz == "auto"，比较 order13、q0 与 sqrt3 三个物理分支，优先在满足密度约束
+          且外层收敛的解中选能量最低者，并将各候选摘要附于返回字典的 ``candidate_summary``；
         - 否则按指定 ansatz 求解。
         """
         if A_init is not None and B_init is not None:
@@ -692,24 +694,64 @@ class SaddlePointOptimizer:
             return self.solve_single_ansatz(ansatz=ansatz, verbose=verbose, log_path=log_path)
 
         candidates = []
-        for cand_name in ("order13", "q0", "sqrt3"):
+        for cand_name in AUTO_CANDIDATE_ANSATZE:
             res = self.solve_single_ansatz(
                 ansatz=cand_name, verbose=verbose, log_path=log_path if cand_name == "q0" else None
             )
             candidates.append(res)
 
-        # 优先在满足局域密度约束 (density_err < 1e-4) 且收敛的解中按能量最低挑选
-        valid_cands = [
+        # 1) 优先在满足局域密度约束 (density_err < 1e-4) 且外层已收敛的解中按能量最低挑选
+        #    避免未收敛初值凭虚低公式能量击败真实收敛鞍点
+        valid_dens = [
             c for c in candidates
-            if c["density_err"] < 1e-4 and np.isfinite(c["energy_per_site"]) and np.isfinite(c["field_err"])
+            if c["density_err"] < 1e-4
+            and np.isfinite(c["energy_per_site"])
+            and np.isfinite(c["field_err"])
         ]
-        pool = valid_cands if valid_cands else candidates
-        best = min(pool, key=lambda c: c["energy_per_site"])
+        converged_cands = [c for c in valid_dens if c["converged"]]
+        if converged_cands:
+            best = min(converged_cands, key=lambda c: c["energy_per_site"])
+        else:
+            # 2) 若全部未达到 tol，优先在近收敛 (field_err < 1e-3) 中取最低能量；
+            #    否则取场残差最小者而非最低虚能量
+            near_cands = [c for c in valid_dens if c["field_err"] < 1e-3]
+            if near_cands:
+                best = min(near_cands, key=lambda c: c["energy_per_site"])
+            elif valid_dens:
+                best = min(valid_dens, key=lambda c: c["field_err"])
+            else:
+                best = min(
+                    candidates,
+                    key=lambda c: (
+                        not np.isfinite(c["density_err"]),
+                        c["density_err"],
+                        not np.isfinite(c["field_err"]),
+                        c["field_err"],
+                    ),
+                )
+
+        best["candidate_summary"] = {
+            c["ansatz"]: {
+                "energy_per_site": float(c["energy_per_site"]),
+                "field_err": float(c["field_err"]),
+                "density_err": float(c["density_err"]),
+                "converged": bool(c["converged"]),
+                "n_iter": int(c["n_iter"]),
+                "spinon_gap": float(c["spinon_gap"]),
+                "condensate_density": float(c["condensate_density"]),
+            }
+            for c in candidates
+        }
 
         if verbose:
             print("\n=== 多 Ansatz 能量竞争结果 (order13 vs q0 vs sqrt3) ===")
             for c in candidates:
-                status = "OK" if (c["density_err"] < 1e-4 and np.isfinite(c["field_err"])) else "INVALID(gerr)"
+                if not (c["density_err"] < 1e-4 and np.isfinite(c["field_err"])):
+                    status = "INVALID(gerr)"
+                elif c["converged"]:
+                    status = "OK"
+                else:
+                    status = "UNCONV(err)"
                 mark = "  <-- SELECTED" if c is best else ""
                 print(
                     f"  ansatz={c['ansatz']:8s} [{status:13s}] | E/N={c['energy_per_site']:.6f} | "

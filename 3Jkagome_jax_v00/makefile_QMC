@@ -1,0 +1,2514 @@
+SHELL := /bin/bash
+#Need to farther update.
+EXE=/vol7/home/montecarlo/ZhouChk/Square_MC/Code/Fortran
+
+All: Sse Tres Sac
+
+InitMultiFlux: 
+	cd SSE/;\
+	gfortran -O -ffunction-sections -fdata-sections Tri_modules.f90 Tri_common.f90 initmulflux.f90 -o initmulflux.out -Wl,--gc-sections;\
+	./initmulflux.out;\
+	cd ../;\
+
+Sse: 
+	cd SSE/;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cat ./read.in;\
+	cat ./hz.in;\
+	cat ./jp.in;\
+	mpif90 -O Tri_modules.f90 Tri_common.f90 Tri.f90 -o Tri.out;\
+	#sbatch -N 1 -n 64 --partition="amd" --qos="long" --constraint="CPU_SKU:7842" --time=7- ZhouchkSse.sub;\
+	#sbatch -N 1 -n 32 --partition="pluto,charon,neptune" ZhouchkSse.sub;\
+	nohup mpirun -np 10 ./Tri.out > ./nohup.out 2>&1 &
+   	#sbatch -N 1 -p th_mt_long ZhouchkSse.sub;\
+	#gfortran -O Tri.f90 -o Tri.out;\
+	#./Tri.out;\
+	cd ../;\
+
+SseContinue: 
+	cd SSE/;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cat ./read.in;\
+	mpif90 -O Tri_modules.f90 Tri_common.f90 Tri_Con.f90 -o Tri.out;\
+	#sbatch -N 1 -n 64 --partition="amd" --qos="long" --constraint="CPU_SKU:7842" --time=7- ZhouchkSse.sub;\
+	#sbatch -N 1 -n 32 --partition="pluto,charon,neptune" ZhouchkSse.sub;\
+	nohup mpirun -np 10 ./Tri.out > ./nohup.out 2>&1 &
+   	#sbatch -N 10 -p th_mt_long ZhouchkSse.sub;\
+	#gfortran -O XCube.f90 -o XCube.out;\
+	#./XCube.out;\
+	cd ../;\
+
+SseQA: 
+	cd SSE/;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cat ./read.in;\
+	mpif90 -O Tri_modules.f90 Tri_common.f90 Tri_QA.f90 -o Tri.out;\
+	#sbatch -N 1 -n 64 --partition="amd" --qos="long" --constraint="CPU_SKU:7842" --time=7- ZhouchkSse.sub;\
+	#sbatch -N 1 -n 32 --partition="pluto,charon,neptune" ZhouchkSse.sub;\
+	nohup mpirun -np 1 ./Tri.out > ./nohup.out 2>&1 &
+   	#sbatch -N 10 -p th_mt_long ZhouchkSse.sub;\
+	#gfortran -O XCube.f90 -o XCube.out;\
+	#./XCube.out;\
+	cd ../;\
+
+SseData: 
+	cd SSE/;\
+	gfortran -O DataSse.f90 -o DataSse.out;\
+	./DataSse.out;\
+	cp -rf ./temp.in ../SACMother/TRES/;\
+	cd ../;\
+
+SseAnData: 
+	cd SSE/;\
+	gfortran -O DataAn.f90 -o DataAn.out;\
+	./DataAn.out;\
+	cd ../;\
+
+Tres_all_D: 00Tres 11Tres 22Tres 33Tres
+
+Tres_all_O: 01Tres 02Tres 03Tres 10Tres 12Tres 13Tres 20Tres 21Tres 23Tres 30Tres 31Tres 32Tres
+
+Tres:
+	rm -rf ./SACWORK/TRES;\
+	mkdir ./SACWORK/TRES;\
+	cd ./SACWORK/TRES/;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/TRES/*.f90 ./;\
+	cp ../../SACMother/TRES/*.f ./;\
+	cp ../../SACMother/TRES/*.in ./;\
+	cp ../../SSE/tcor.dat tcor.in; \
+	cp ../../SSE/tgrid.dat tgrid.in; \
+	cp ../../SSE/qidx.log qidx.log;\
+	cp tres00.in tres.in;\
+	cat tres.in;\
+	gfortran -O tres.f90 dsyev.f;\
+	#yhbatch -N 1 -n 1 -p th_ft ZhouchkTres.sub;\
+	./a.out;\
+	cd ../../;\
+
+TresTo:
+	rm -rf ./SACWORK/TRESTO;\
+	mkdir ./SACWORK/TRESTO;\
+	cd ./SACWORK/TRESTO/;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/TRES/*.f90 ./;\
+	cp ../../SACMother/TRES/*.f ./;\
+	cp ../../SACMother/TRES/*.in ./;\
+	cp ../../SSE/tco2.dat tcor.in; \
+	cp ../../SSE/tgrid.dat tgrid.in; \
+	cp ../../SSE/qidx.log qidx.log;\
+	cp tres00.in tres.in;\
+	cat tres.in;\
+	gfortran -O tres.f90 dsyev.f;\
+	#yhbatch -N 1 -n 1 -p th_ft ZhouchkTres.sub;\
+	./a.out;\
+	cd ../../;\
+
+
+TresTo1:
+	rm -rf ./SACWORK/TRESTO;\
+	mkdir ./SACWORK/TRESTO;\
+	cd ./SACWORK/TRESTO/;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/TRES/*.f90 ./;\
+	cp ../../SACMother/TRES/*.f ./;\
+	cp ../../SACMother/TRES/*.in ./;\
+	cp ../../SSE/tco2.dat tcor.in; \
+	cp ../../SSE/tgrid.dat tgrid.in; \
+	cp ../../SSE/qidx.log qidx.log;\
+	cp tres00.in tres.in;\
+	cat tres.in;\
+	gfortran -O tres.f90 dsyev.f;\
+	#yhbatch -N 1 -n 1 -p th_ft ZhouchkTres.sub;\
+	./a.out;\
+ 	cp tres01_a.in tres.in;\
+ 	cat tres.in;\
+ 	./a.out;\
+ 	cp tres01_b.in tres.in;\
+ 	cat tres.in;\
+ 	./a.out;\
+ 	cp tres01_c.in tres.in;\
+ 	cat tres.in;\
+ 	./a.out;\
+ 	cp tres01_d.in tres.in;\
+ 	cat tres.in;\
+ 	./a.out;\
+	cd ../../;\
+
+PMTres_all_D: 00PMTres 11PMTres 22PMTres 33PMTres
+
+PMTres_all_O: 01PMTres 02PMTres 03PMTres 10PMTres 12PMTres 13PMTres 20PMTres 21PMTres 23PMTres 30PMTres 31PMTres 32PMTres
+
+PMTres:
+	rm -rf ./SACWORK/PMTRES;\
+	mkdir ./SACWORK/PMTRES;\
+	cd ./SACWORK/PMTRES/;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/TRES/*.f90 ./;\
+	cp ../../SACMother/TRES/*.f ./;\
+	cp ../../SACMother/TRES/*.in ./;\
+	cp ../../SSE/tcpm.dat tcor.in; \
+	cp ../../SSE/tgrid.dat tgrid.in; \
+	cp ../../SSE/qidx.log qidx.log;\
+	cp tres00.in tres.in;\
+	cat tres.in;\
+	gfortran -O tres.f90 dsyev.f;\
+	#yhbatch -N 1 -n 1 -p th_ft ZhouchkTres.sub;\
+	./a.out;\
+ 	cp tres01_a.in tres.in;\
+ 	cat tres.in;\
+ 	./a.out;\
+ 	cp tres01_b.in tres.in;\
+ 	cat tres.in;\
+ 	./a.out;\
+ 	cp tres01_c.in tres.in;\
+ 	cat tres.in;\
+ 	./a.out;\
+ 	cp tres01_d.in tres.in;\
+ 	cat tres.in;\
+ 	./a.out;\
+	cd ../../;\
+
+PMTresTo:
+	rm -rf ./SACWORK/PMTRESTO;\
+	mkdir ./SACWORK/PMTRESTO;\
+	cd ./SACWORK/PMTRESTO/;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/TRES/*.f90 ./;\
+	cp ../../SACMother/TRES/*.f ./;\
+	cp ../../SACMother/TRES/*.in ./;\
+	cp ../../SSE/tcp2.dat tcor.in; \
+	cp ../../SSE/tgrid.dat tgrid.in; \
+	cp ../../SSE/qidx.log qidx.log;\
+	cp tres00.in tres.in;\
+	cat tres.in;\
+	gfortran -O tres.f90 dsyev.f;\
+	#yhbatch -N 1 -n 1 -p th_ft ZhouchkTres.sub;\
+	./a.out;\
+	cd ../../;\
+
+
+PMTresTo1:
+	rm -rf ./SACWORK/PMTRESTO;\
+	mkdir ./SACWORK/PMTRESTO;\
+	cd ./SACWORK/PMTRESTO/;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/TRES/*.f90 ./;\
+	cp ../../SACMother/TRES/*.f ./;\
+	cp ../../SACMother/TRES/*.in ./;\
+	cp ../../SSE/tcp2.dat tcor.in; \
+	cp ../../SSE/tgrid.dat tgrid.in; \
+	cp ../../SSE/qidx.log qidx.log;\
+	cp tres00.in tres.in;\
+	cat tres.in;\
+	gfortran -O tres.f90 dsyev.f;\
+	#yhbatch -N 1 -n 1 -p th_ft ZhouchkTres.sub;\
+	./a.out;\
+ 	cp tres01_a.in tres.in;\
+ 	cat tres.in;\
+ 	./a.out;\
+ 	cp tres01_b.in tres.in;\
+ 	cat tres.in;\
+ 	./a.out;\
+ 	cp tres01_c.in tres.in;\
+ 	cat tres.in;\
+ 	./a.out;\
+ 	cp tres01_d.in tres.in;\
+ 	cat tres.in;\
+ 	./a.out;\
+	cd ../../;\
+
+Tres01: 
+	cd ./SACWORK/TRES/;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SSE/tcor.dat tcor.in; \
+	cp ../../SSE/tgrid.dat tgrid.in; \
+	cp ../../SSE/qidx.log qidx.log;\
+	cp tres01_a.in tres.in;\
+	cat tres.in;\
+	gfortran -O tres.f90 dsyev.f;\
+	./a.out;\
+	cp step.log step01_a.log;\
+	cp tres01_b.in tres.in;\
+	cat tres.in;\
+	./a.out;\
+	cp step.log step01_b.log;\
+	cp tres00.in tres.in;\
+	cat tres.in;\
+	gfortran -O subtres.f90 dsyev.f -o b.out;\
+	./b.out;\
+	cd ../../;\
+
+PMTres01: 
+	cd ./SACWORK/PMTRES/;\
+    find -name "*.mod" | xargs rm -f;\
+    find -name "*.out" | xargs rm -f;\
+    find -name "*.dat" | xargs rm -f;\
+    cp ../../SSE/tcpm.dat tcor.in; \
+    cp ../../SSE/tgrid.dat tgrid.in; \
+	cp ../../SSE/qidx.log qidx.log;\
+    cp tres01_a.in tres.in;\
+    cat tres.in;\
+    gfortran -O tres.f90 dsyev.f;\
+    ./a.out;\
+    cp step.log step01_a.log;\
+    cp tres01_b.in tres.in;\
+    cat tres.in;\
+    ./a.out;\
+    cp step.log step01_b.log;\
+    cp tres00.in tres.in;\
+    cat tres.in;\
+    gfortran -O subtres.f90 dsyev.f -o b.out;\
+    ./b.out;\
+    cd ../../;\
+
+
+00Tres:
+	rm -rf ./SACWORK/TRES00;\
+	mkdir ./SACWORK/TRES00;\
+	cd ./SACWORK/TRES00/;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/TRES/*.f90 ./;\
+	cp ../../SACMother/TRES/*.f ./;\
+	cp ../../SACMother/TRES/*.in ./;\
+	cp ../../SSE/tc00.dat tcor.in; \
+	cp ../../SSE/tgrid.dat tgrid.in; \
+	cp ../../SSE/qidx.log qidx.log;\
+	cp tres00.in tres.in;\
+	cat tres.in;\
+	gfortran -O tres.f90 dsyev.f;\
+	#yhbatch -N 1 -n 1 -p th_ft ZhouchkTres.sub;\
+	./a.out;\
+	cd ../../;\
+
+01Tres:
+	rm -rf ./SACWORK/TRES01;\
+	mkdir ./SACWORK/TRES01;\
+	cd ./SACWORK/TRES01/;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/TRES/*.f90 ./;\
+	cp ../../SACMother/TRES/*.f ./;\
+	cp ../../SACMother/TRES/*.in ./;\
+	cp ../../SSE/tc01.dat tcor.in; \
+	cp ../../SSE/tgrid.dat tgrid.in; \
+	cp ../../SSE/qidx.log qidx.log;\
+	cp tres00.in tres.in;\
+	cat tres.in;\
+	gfortran -O tres.f90 dsyev.f;\
+	#yhbatch -N 1 -n 1 -p th_ft ZhouchkTres.sub;\
+	./a.out;\
+	cd ../../;\
+
+02Tres:
+	rm -rf ./SACWORK/TRES02;\
+	mkdir ./SACWORK/TRES02;\
+	cd ./SACWORK/TRES02/;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/TRES/*.f90 ./;\
+	cp ../../SACMother/TRES/*.f ./;\
+	cp ../../SACMother/TRES/*.in ./;\
+	cp ../../SSE/tc02.dat tcor.in; \
+	cp ../../SSE/tgrid.dat tgrid.in; \
+	cp ../../SSE/qidx.log qidx.log;\
+	cp tres00.in tres.in;\
+	cat tres.in;\
+	gfortran -O tres.f90 dsyev.f;\
+	#yhbatch -N 1 -n 1 -p th_ft ZhouchkTres.sub;\
+	./a.out;\
+	cd ../../;\
+
+03Tres:
+	rm -rf ./SACWORK/TRES03;\
+	mkdir ./SACWORK/TRES03;\
+	cd ./SACWORK/TRES03/;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/TRES/*.f90 ./;\
+	cp ../../SACMother/TRES/*.f ./;\
+	cp ../../SACMother/TRES/*.in ./;\
+	cp ../../SSE/tc03.dat tcor.in; \
+	cp ../../SSE/tgrid.dat tgrid.in; \
+	cp ../../SSE/qidx.log qidx.log;\
+	cp tres00.in tres.in;\
+	cat tres.in;\
+	gfortran -O tres.f90 dsyev.f;\
+	#yhbatch -N 1 -n 1 -p th_ft ZhouchkTres.sub;\
+	./a.out;\
+	cd ../../;\
+
+
+10Tres:
+	rm -rf ./SACWORK/TRES10;\
+	mkdir ./SACWORK/TRES10;\
+	cd ./SACWORK/TRES10/;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/TRES/*.f90 ./;\
+	cp ../../SACMother/TRES/*.f ./;\
+	cp ../../SACMother/TRES/*.in ./;\
+	cp ../../SSE/tc10.dat tcor.in; \
+	cp ../../SSE/tgrid.dat tgrid.in; \
+	cp ../../SSE/qidx.log qidx.log;\
+	cp tres00.in tres.in;\
+	cat tres.in;\
+	gfortran -O tres.f90 dsyev.f;\
+	#yhbatch -N 1 -n 1 -p th_ft ZhouchkTres.sub;\
+	./a.out;\
+	cd ../../;\
+
+11Tres:
+	rm -rf ./SACWORK/TRES11;\
+	mkdir ./SACWORK/TRES11;\
+	cd ./SACWORK/TRES11/;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/TRES/*.f90 ./;\
+	cp ../../SACMother/TRES/*.f ./;\
+	cp ../../SACMother/TRES/*.in ./;\
+	cp ../../SSE/tc11.dat tcor.in; \
+	cp ../../SSE/tgrid.dat tgrid.in; \
+	cp ../../SSE/qidx.log qidx.log;\
+	cp tres00.in tres.in;\
+	cat tres.in;\
+	gfortran -O tres.f90 dsyev.f;\
+	#yhbatch -N 1 -n 1 -p th_ft ZhouchkTres.sub;\
+	./a.out;\
+	cd ../../;\
+
+12Tres:
+	rm -rf ./SACWORK/TRES12;\
+	mkdir ./SACWORK/TRES12;\
+	cd ./SACWORK/TRES12/;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/TRES/*.f90 ./;\
+	cp ../../SACMother/TRES/*.f ./;\
+	cp ../../SACMother/TRES/*.in ./;\
+	cp ../../SSE/tc12.dat tcor.in; \
+	cp ../../SSE/tgrid.dat tgrid.in; \
+	cp ../../SSE/qidx.log qidx.log;\
+	cp tres00.in tres.in;\
+	cat tres.in;\
+	gfortran -O tres.f90 dsyev.f;\
+	#yhbatch -N 1 -n 1 -p th_ft ZhouchkTres.sub;\
+	./a.out;\
+	cd ../../;\
+
+13Tres:
+	rm -rf ./SACWORK/TRES13;\
+	mkdir ./SACWORK/TRES13;\
+	cd ./SACWORK/TRES13/;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/TRES/*.f90 ./;\
+	cp ../../SACMother/TRES/*.f ./;\
+	cp ../../SACMother/TRES/*.in ./;\
+	cp ../../SSE/tc13.dat tcor.in; \
+	cp ../../SSE/tgrid.dat tgrid.in; \
+	cp ../../SSE/qidx.log qidx.log;\
+	cp tres00.in tres.in;\
+	cat tres.in;\
+	gfortran -O tres.f90 dsyev.f;\
+	#yhbatch -N 1 -n 1 -p th_ft ZhouchkTres.sub;\
+	./a.out;\
+	cd ../../;\
+
+20Tres:
+	rm -rf ./SACWORK/TRES20;\
+	mkdir ./SACWORK/TRES20;\
+	cd ./SACWORK/TRES20/;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/TRES/*.f90 ./;\
+	cp ../../SACMother/TRES/*.f ./;\
+	cp ../../SACMother/TRES/*.in ./;\
+	cp ../../SSE/tc20.dat tcor.in; \
+	cp ../../SSE/tgrid.dat tgrid.in; \
+	cp ../../SSE/qidx.log qidx.log;\
+	cp tres00.in tres.in;\
+	cat tres.in;\
+	gfortran -O tres.f90 dsyev.f;\
+	#yhbatch -N 1 -n 1 -p th_ft ZhouchkTres.sub;\
+	./a.out;\
+	cd ../../;\
+
+21Tres:
+	rm -rf ./SACWORK/TRES21;\
+	mkdir ./SACWORK/TRES21;\
+	cd ./SACWORK/TRES21/;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/TRES/*.f90 ./;\
+	cp ../../SACMother/TRES/*.f ./;\
+	cp ../../SACMother/TRES/*.in ./;\
+	cp ../../SSE/tc21.dat tcor.in; \
+	cp ../../SSE/tgrid.dat tgrid.in; \
+	cp ../../SSE/qidx.log qidx.log;\
+	cp tres00.in tres.in;\
+	cat tres.in;\
+	gfortran -O tres.f90 dsyev.f;\
+	#yhbatch -N 1 -n 1 -p th_ft ZhouchkTres.sub;\
+	./a.out;\
+	cd ../../;\
+
+22Tres:
+	rm -rf ./SACWORK/TRES22;\
+	mkdir ./SACWORK/TRES22;\
+	cd ./SACWORK/TRES22/;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/TRES/*.f90 ./;\
+	cp ../../SACMother/TRES/*.f ./;\
+	cp ../../SACMother/TRES/*.in ./;\
+	cp ../../SSE/tc22.dat tcor.in; \
+	cp ../../SSE/tgrid.dat tgrid.in; \
+	cp ../../SSE/qidx.log qidx.log;\
+	cp tres00.in tres.in;\
+	cat tres.in;\
+	gfortran -O tres.f90 dsyev.f;\
+	#yhbatch -N 1 -n 1 -p th_ft ZhouchkTres.sub;\
+	./a.out;\
+	cd ../../;\
+
+23Tres:
+	rm -rf ./SACWORK/TRES23;\
+	mkdir ./SACWORK/TRES23;\
+	cd ./SACWORK/TRES23/;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/TRES/*.f90 ./;\
+	cp ../../SACMother/TRES/*.f ./;\
+	cp ../../SACMother/TRES/*.in ./;\
+	cp ../../SSE/tc23.dat tcor.in; \
+	cp ../../SSE/tgrid.dat tgrid.in; \
+	cp ../../SSE/qidx.log qidx.log;\
+	cp tres00.in tres.in;\
+	cat tres.in;\
+	gfortran -O tres.f90 dsyev.f;\
+	#yhbatch -N 1 -n 1 -p th_ft ZhouchkTres.sub;\
+	./a.out;\
+	cd ../../;\
+
+30Tres:
+	rm -rf ./SACWORK/TRES30;\
+	mkdir ./SACWORK/TRES30;\
+	cd ./SACWORK/TRES30/;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/TRES/*.f90 ./;\
+	cp ../../SACMother/TRES/*.f ./;\
+	cp ../../SACMother/TRES/*.in ./;\
+	cp ../../SSE/tc30.dat tcor.in; \
+	cp ../../SSE/tgrid.dat tgrid.in; \
+	cp ../../SSE/qidx.log qidx.log;\
+	cp tres00.in tres.in;\
+	cat tres.in;\
+	gfortran -O tres.f90 dsyev.f;\
+	#yhbatch -N 1 -n 1 -p th_ft ZhouchkTres.sub;\
+	./a.out;\
+	cd ../../;\
+
+31Tres:
+	rm -rf ./SACWORK/TRES31;\
+	mkdir ./SACWORK/TRES31;\
+	cd ./SACWORK/TRES31/;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/TRES/*.f90 ./;\
+	cp ../../SACMother/TRES/*.f ./;\
+	cp ../../SACMother/TRES/*.in ./;\
+	cp ../../SSE/tc31.dat tcor.in; \
+	cp ../../SSE/tgrid.dat tgrid.in; \
+	cp ../../SSE/qidx.log qidx.log;\
+	cp tres00.in tres.in;\
+	cat tres.in;\
+	gfortran -O tres.f90 dsyev.f;\
+	#yhbatch -N 1 -n 1 -p th_ft ZhouchkTres.sub;\
+	./a.out;\
+	cd ../../;\
+
+32Tres:
+	rm -rf ./SACWORK/TRES32;\
+	mkdir ./SACWORK/TRES32;\
+	cd ./SACWORK/TRES32/;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/TRES/*.f90 ./;\
+	cp ../../SACMother/TRES/*.f ./;\
+	cp ../../SACMother/TRES/*.in ./;\
+	cp ../../SSE/tc32.dat tcor.in; \
+	cp ../../SSE/tgrid.dat tgrid.in; \
+	cp ../../SSE/qidx.log qidx.log;\
+	cp tres00.in tres.in;\
+	cat tres.in;\
+	gfortran -O tres.f90 dsyev.f;\
+	#yhbatch -N 1 -n 1 -p th_ft ZhouchkTres.sub;\
+	./a.out;\
+	cd ../../;\
+
+33Tres:
+	rm -rf ./SACWORK/TRES33;\
+	mkdir ./SACWORK/TRES33;\
+	cd ./SACWORK/TRES33/;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/TRES/*.f90 ./;\
+	cp ../../SACMother/TRES/*.f ./;\
+	cp ../../SACMother/TRES/*.in ./;\
+	cp ../../SSE/tc33.dat tcor.in; \
+	cp ../../SSE/tgrid.dat tgrid.in; \
+	cp ../../SSE/qidx.log qidx.log;\
+	cp tres00.in tres.in;\
+	cat tres.in;\
+	gfortran -O tres.f90 dsyev.f;\
+	#yhbatch -N 1 -n 1 -p th_ft ZhouchkTres.sub;\
+	./a.out;\
+	cd ../../;\
+
+
+00PMTres:
+	rm -rf ./SACWORK/PMTRES00;\
+	mkdir ./SACWORK/PMTRES00;\
+	cd ./SACWORK/PMTRES00/;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/TRES/*.f90 ./;\
+	cp ../../SACMother/TRES/*.f ./;\
+	cp ../../SACMother/TRES/*.in ./;\
+	cp ../../SSE/tp00.dat tcor.in; \
+	cp ../../SSE/tgrid.dat tgrid.in; \
+	cp ../../SSE/qidx.log qidx.log;\
+	cp tres00.in tres.in;\
+	cat tres.in;\
+	gfortran -O tres.f90 dsyev.f;\
+	#yhbatch -N 1 -n 1 -p th_ft ZhouchkTres.sub;\
+	./a.out;\
+	cd ../../;\
+
+01PMTres:
+	rm -rf ./SACWORK/PMTRES01;\
+	mkdir ./SACWORK/PMTRES01;\
+	cd ./SACWORK/PMTRES01/;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/TRES/*.f90 ./;\
+	cp ../../SACMother/TRES/*.f ./;\
+	cp ../../SACMother/TRES/*.in ./;\
+	cp ../../SSE/tp01.dat tcor.in; \
+	cp ../../SSE/tgrid.dat tgrid.in; \
+	cp ../../SSE/qidx.log qidx.log;\
+	cp tres00.in tres.in;\
+	cat tres.in;\
+	gfortran -O tres.f90 dsyev.f;\
+	#yhbatch -N 1 -n 1 -p th_ft ZhouchkTres.sub;\
+	./a.out;\
+	cd ../../;\
+
+02PMTres:
+	rm -rf ./SACWORK/PMTRES02;\
+	mkdir ./SACWORK/PMTRES02;\
+	cd ./SACWORK/PMTRES02/;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/TRES/*.f90 ./;\
+	cp ../../SACMother/TRES/*.f ./;\
+	cp ../../SACMother/TRES/*.in ./;\
+	cp ../../SSE/tp02.dat tcor.in; \
+	cp ../../SSE/tgrid.dat tgrid.in; \
+	cp ../../SSE/qidx.log qidx.log;\
+	cp tres00.in tres.in;\
+	cat tres.in;\
+	gfortran -O tres.f90 dsyev.f;\
+	#yhbatch -N 1 -n 1 -p th_ft ZhouchkTres.sub;\
+	./a.out;\
+	cd ../../;\
+
+03PMTres:
+	rm -rf ./SACWORK/PMTRES03;\
+	mkdir ./SACWORK/PMTRES03;\
+	cd ./SACWORK/PMTRES03/;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/TRES/*.f90 ./;\
+	cp ../../SACMother/TRES/*.f ./;\
+	cp ../../SACMother/TRES/*.in ./;\
+	cp ../../SSE/tp03.dat tcor.in; \
+	cp ../../SSE/tgrid.dat tgrid.in; \
+	cp ../../SSE/qidx.log qidx.log;\
+	cp tres00.in tres.in;\
+	cat tres.in;\
+	gfortran -O tres.f90 dsyev.f;\
+	#yhbatch -N 1 -n 1 -p th_ft ZhouchkTres.sub;\
+	./a.out;\
+	cd ../../;\
+
+
+10PMTres:
+	rm -rf ./SACWORK/PMTRES10;\
+	mkdir ./SACWORK/PMTRES10;\
+	cd ./SACWORK/PMTRES10/;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/TRES/*.f90 ./;\
+	cp ../../SACMother/TRES/*.f ./;\
+	cp ../../SACMother/TRES/*.in ./;\
+	cp ../../SSE/tp10.dat tcor.in; \
+	cp ../../SSE/tgrid.dat tgrid.in; \
+	cp ../../SSE/qidx.log qidx.log;\
+	cp tres00.in tres.in;\
+	cat tres.in;\
+	gfortran -O tres.f90 dsyev.f;\
+	#yhbatch -N 1 -n 1 -p th_ft ZhouchkTres.sub;\
+	./a.out;\
+	cd ../../;\
+
+11PMTres:
+	rm -rf ./SACWORK/PMTRES11;\
+	mkdir ./SACWORK/PMTRES11;\
+	cd ./SACWORK/PMTRES11/;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/TRES/*.f90 ./;\
+	cp ../../SACMother/TRES/*.f ./;\
+	cp ../../SACMother/TRES/*.in ./;\
+	cp ../../SSE/tp11.dat tcor.in; \
+	cp ../../SSE/tgrid.dat tgrid.in; \
+	cp ../../SSE/qidx.log qidx.log;\
+	cp tres00.in tres.in;\
+	cat tres.in;\
+	gfortran -O tres.f90 dsyev.f;\
+	#yhbatch -N 1 -n 1 -p th_ft ZhouchkTres.sub;\
+	./a.out;\
+	cd ../../;\
+
+12PMTres:
+	rm -rf ./SACWORK/PMTRES12;\
+	mkdir ./SACWORK/PMTRES12;\
+	cd ./SACWORK/PMTRES12/;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/TRES/*.f90 ./;\
+	cp ../../SACMother/TRES/*.f ./;\
+	cp ../../SACMother/TRES/*.in ./;\
+	cp ../../SSE/tp12.dat tcor.in; \
+	cp ../../SSE/tgrid.dat tgrid.in; \
+	cp ../../SSE/qidx.log qidx.log;\
+	cp tres00.in tres.in;\
+	cat tres.in;\
+	gfortran -O tres.f90 dsyev.f;\
+	#yhbatch -N 1 -n 1 -p th_ft ZhouchkTres.sub;\
+	./a.out;\
+	cd ../../;\
+
+13PMTres:
+	rm -rf ./SACWORK/PMTRES13;\
+	mkdir ./SACWORK/PMTRES13;\
+	cd ./SACWORK/PMTRES13/;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/TRES/*.f90 ./;\
+	cp ../../SACMother/TRES/*.f ./;\
+	cp ../../SACMother/TRES/*.in ./;\
+	cp ../../SSE/tp13.dat tcor.in; \
+	cp ../../SSE/tgrid.dat tgrid.in; \
+	cp ../../SSE/qidx.log qidx.log;\
+	cp tres00.in tres.in;\
+	cat tres.in;\
+	gfortran -O tres.f90 dsyev.f;\
+	#yhbatch -N 1 -n 1 -p th_ft ZhouchkTres.sub;\
+	./a.out;\
+	cd ../../;\
+
+20PMTres:
+	rm -rf ./SACWORK/PMTRES20;\
+	mkdir ./SACWORK/PMTRES20;\
+	cd ./SACWORK/PMTRES20/;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/TRES/*.f90 ./;\
+	cp ../../SACMother/TRES/*.f ./;\
+	cp ../../SACMother/TRES/*.in ./;\
+	cp ../../SSE/tp20.dat tcor.in; \
+	cp ../../SSE/tgrid.dat tgrid.in; \
+	cp ../../SSE/qidx.log qidx.log;\
+	cp tres00.in tres.in;\
+	cat tres.in;\
+	gfortran -O tres.f90 dsyev.f;\
+	#yhbatch -N 1 -n 1 -p th_ft ZhouchkTres.sub;\
+	./a.out;\
+	cd ../../;\
+
+21PMTres:
+	rm -rf ./SACWORK/PMTRES21;\
+	mkdir ./SACWORK/PMTRES21;\
+	cd ./SACWORK/PMTRES21/;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/TRES/*.f90 ./;\
+	cp ../../SACMother/TRES/*.f ./;\
+	cp ../../SACMother/TRES/*.in ./;\
+	cp ../../SSE/tp21.dat tcor.in; \
+	cp ../../SSE/tgrid.dat tgrid.in; \
+	cp ../../SSE/qidx.log qidx.log;\
+	cp tres00.in tres.in;\
+	cat tres.in;\
+	gfortran -O tres.f90 dsyev.f;\
+	#yhbatch -N 1 -n 1 -p th_ft ZhouchkTres.sub;\
+	./a.out;\
+	cd ../../;\
+
+22PMTres:
+	rm -rf ./SACWORK/PMTRES22;\
+	mkdir ./SACWORK/PMTRES22;\
+	cd ./SACWORK/PMTRES22/;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/TRES/*.f90 ./;\
+	cp ../../SACMother/TRES/*.f ./;\
+	cp ../../SACMother/TRES/*.in ./;\
+	cp ../../SSE/tp22.dat tcor.in; \
+	cp ../../SSE/tgrid.dat tgrid.in; \
+	cp ../../SSE/qidx.log qidx.log;\
+	cp tres00.in tres.in;\
+	cat tres.in;\
+	gfortran -O tres.f90 dsyev.f;\
+	#yhbatch -N 1 -n 1 -p th_ft ZhouchkTres.sub;\
+	./a.out;\
+	cd ../../;\
+
+23PMTres:
+	rm -rf ./SACWORK/PMTRES23;\
+	mkdir ./SACWORK/PMTRES23;\
+	cd ./SACWORK/PMTRES23/;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/TRES/*.f90 ./;\
+	cp ../../SACMother/TRES/*.f ./;\
+	cp ../../SACMother/TRES/*.in ./;\
+	cp ../../SSE/tp23.dat tcor.in; \
+	cp ../../SSE/tgrid.dat tgrid.in; \
+	cp ../../SSE/qidx.log qidx.log;\
+	cp tres00.in tres.in;\
+	cat tres.in;\
+	gfortran -O tres.f90 dsyev.f;\
+	#yhbatch -N 1 -n 1 -p th_ft ZhouchkTres.sub;\
+	./a.out;\
+	cd ../../;\
+
+30PMTres:
+	rm -rf ./SACWORK/PMTRES30;\
+	mkdir ./SACWORK/PMTRES30;\
+	cd ./SACWORK/PMTRES30/;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/TRES/*.f90 ./;\
+	cp ../../SACMother/TRES/*.f ./;\
+	cp ../../SACMother/TRES/*.in ./;\
+	cp ../../SSE/tp30.dat tcor.in; \
+	cp ../../SSE/tgrid.dat tgrid.in; \
+	cp ../../SSE/qidx.log qidx.log;\
+	cp tres00.in tres.in;\
+	cat tres.in;\
+	gfortran -O tres.f90 dsyev.f;\
+	#yhbatch -N 1 -n 1 -p th_ft ZhouchkTres.sub;\
+	./a.out;\
+	cd ../../;\
+
+31PMTres:
+	rm -rf ./SACWORK/PMTRES31;\
+	mkdir ./SACWORK/PMTRES31;\
+	cd ./SACWORK/PMTRES31/;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/TRES/*.f90 ./;\
+	cp ../../SACMother/TRES/*.f ./;\
+	cp ../../SACMother/TRES/*.in ./;\
+	cp ../../SSE/tp31.dat tcor.in; \
+	cp ../../SSE/tgrid.dat tgrid.in; \
+	cp ../../SSE/qidx.log qidx.log;\
+	cp tres00.in tres.in;\
+	cat tres.in;\
+	gfortran -O tres.f90 dsyev.f;\
+	#yhbatch -N 1 -n 1 -p th_ft ZhouchkTres.sub;\
+	./a.out;\
+	cd ../../;\
+
+32PMTres:
+	rm -rf ./SACWORK/PMTRES32;\
+	mkdir ./SACWORK/PMTRES32;\
+	cd ./SACWORK/PMTRES32/;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/TRES/*.f90 ./;\
+	cp ../../SACMother/TRES/*.f ./;\
+	cp ../../SACMother/TRES/*.in ./;\
+	cp ../../SSE/tp32.dat tcor.in; \
+	cp ../../SSE/tgrid.dat tgrid.in; \
+	cp ../../SSE/qidx.log qidx.log;\
+	cp tres00.in tres.in;\
+	cat tres.in;\
+	gfortran -O tres.f90 dsyev.f;\
+	#yhbatch -N 1 -n 1 -p th_ft ZhouchkTres.sub;\
+	./a.out;\
+	cd ../../;\
+
+33PMTres:
+	rm -rf ./SACWORK/PMTRES33;\
+	mkdir ./SACWORK/PMTRES33;\
+	cd ./SACWORK/PMTRES33/;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/TRES/*.f90 ./;\
+	cp ../../SACMother/TRES/*.f ./;\
+	cp ../../SACMother/TRES/*.in ./;\
+	cp ../../SSE/tp33.dat tcor.in; \
+	cp ../../SSE/tgrid.dat tgrid.in; \
+	cp ../../SSE/qidx.log qidx.log;\
+	cp tres00.in tres.in;\
+	cat tres.in;\
+	gfortran -O tres.f90 dsyev.f;\
+	#yhbatch -N 1 -n 1 -p th_ft ZhouchkTres.sub;\
+	./a.out;\
+	cd ../../;\
+
+Sac:
+	rm -rf ./SACWORK/SAC;\
+	mkdir ./SACWORK/SAC;\
+	cd ./SACWORK/SAC;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/SAC/*.f90 ./;\
+	cp ../../SACMother/SAC/*.sh ./;\
+	cp ../../SACMother/SAC/*.in ./;\
+	cp ../../SACMother/SAC/*.sub ./;\
+	for (( i=1; i<=20; i++ )); do\
+		rm -rf $$i;\
+	done;\
+	rm -rf DATA;\
+	mkdir -p DATA;\
+	for (( i=1; i<=20; i++ )); do\
+		mkdir -p $$i; \
+		cp sac.f90 samp.in seed.in zhouchk.sub $$i/; \
+		if [ $$i -lt 10 ]; then \
+			cp ../TRES/q00$$i.dat $$i/t.in; \
+			touch DATA/sw00$$i.dat; \
+		else \
+			if [ $$i -lt 100 ]; then \
+				cp ../TRES/q0$$i.dat $$i/t.in; \
+				touch DATA/sw0$$i.dat; \
+			else \
+				cp ../TRES/q$$i.dat $$i/t.in; \
+				touch DATA/sw$$i.dat; \
+			fi; \
+		fi;\
+		cd $$i;\
+		gfortran -O sac.f90;\
+		#sbatch -N 1 -n 1 -p th_mt zhouchk.sub;\
+		#./a.out;\
+		cd ../;\
+	done;\
+	bash ./chksac1.sh;\
+	cd ../../;\
+
+SacTo:
+	rm -rf ./SACWORK/SACTO;\
+	mkdir ./SACWORK/SACTO;\
+	cd ./SACWORK/SACTO;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/SAC/*.f90 ./;\
+	cp ../../SACMother/SAC/*.sh ./;\
+	cp ../../SACMother/SAC/*.in ./;\
+	cp ../../SACMother/SAC/*.sub ./;\
+	for (( i=1; i<=20; i++ )); do\
+		rm -rf $$i;\
+	done;\
+	rm -rf DATA;\
+	mkdir -p DATA;\
+	for (( i=1; i<=20; i++ )); do\
+		mkdir -p $$i; \
+		cp sac.f90 samp.in seed.in zhouchk.sub $$i/; \
+		if [ $$i -lt 10 ]; then \
+			cp ../TRESTO/q00$$i.dat $$i/t.in; \
+			touch DATA/sw00$$i.dat; \
+		else \
+			if [ $$i -lt 100 ]; then \
+				cp ../TRESTO/q0$$i.dat $$i/t.in; \
+				touch DATA/sw0$$i.dat; \
+			else \
+				cp ../TRESTO/q$$i.dat $$i/t.in; \
+				touch DATA/sw$$i.dat; \
+			fi; \
+		fi;\
+		cd $$i;\
+		gfortran -O sac.f90;\
+		#sbatch -N 1 -n 1 -p th_mt zhouchk.sub;\
+		#./a.out;\
+		cd ../;\
+	done;\
+	bash ./chksac1.sh;\
+	cd ../../;\
+
+Sac_all_D: 00Sac 11Sac 22Sac 33Sac
+
+Sac_all_O: 01Sac 02Sac 03Sac 10Sac 12Sac 13Sac 20Sac 21Sac 23Sac 30Sac 31Sac 32Sac
+
+PMSac:
+	rm -rf ./SACWORK/PMSAC;\
+	mkdir ./SACWORK/PMSAC;\
+	cd ./SACWORK/PMSAC;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/SAC/*.f90 ./;\
+	cp ../../SACMother/SAC/*.sh ./;\
+	cp ../../SACMother/SAC/*.in ./;\
+	cp ../../SACMother/SAC/*.sub ./;\
+	for (( i=1; i<=20; i++ )); do\
+		rm -rf $$i;\
+	done;\
+	rm -rf DATA;\
+	mkdir -p DATA;\
+    for (( i=1; i<=20; i++ )); do\
+		mkdir -p $$i; \
+		cp sac.f90 samp.in seed.in zhouchk.sub $$i/; \
+		if [ $$i -lt 10 ]; then \
+			cp ../PMTRES/q00$$i.dat $$i/t.in; \
+			touch DATA/sw00$$i.dat; \
+		else \
+			if [ $$i -lt 100 ]; then \
+				cp ../PMTRES/q0$$i.dat $$i/t.in; \
+				touch DATA/sw0$$i.dat; \
+			else \
+				cp ../PMTRES/q$$i.dat $$i/t.in; \
+				touch DATA/sw$$i.dat; \
+			fi; \
+		fi;\
+		cd $$i;\
+		gfortran -O sac.f90;\
+		#yhbatch -N 1 -n 1 -p th_mt zhouchk.sub;\
+		#./a.out;\
+		cd ../;\
+	done;\
+	bash ./chksac1.sh;\
+	cd ../../;\
+
+PMSacTo:
+	rm -rf ./SACWORK/PMSACTO;\
+	mkdir ./SACWORK/PMSACTO;\
+	cd ./SACWORK/PMSACTO;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/SAC/*.f90 ./;\
+	cp ../../SACMother/SAC/*.sh ./;\
+	cp ../../SACMother/SAC/*.in ./;\
+	cp ../../SACMother/SAC/*.sub ./;\
+	for (( i=1; i<=20; i++ )); do\
+		rm -rf $$i;\
+	done;\
+	rm -rf DATA;\
+	mkdir -p DATA;\
+    for (( i=1; i<=20; i++ )); do\
+		mkdir -p $$i; \
+		cp sac.f90 samp.in seed.in zhouchk.sub $$i/; \
+		if [ $$i -lt 10 ]; then \
+			cp ../PMTRESTO/q00$$i.dat $$i/t.in; \
+			touch DATA/sw00$$i.dat; \
+		else \
+			if [ $$i -lt 100 ]; then \
+				cp ../PMTRESTO/q0$$i.dat $$i/t.in; \
+				touch DATA/sw0$$i.dat; \
+			else \
+				cp ../PMTRESTO/q$$i.dat $$i/t.in; \
+				touch DATA/sw$$i.dat; \
+			fi; \
+		fi;\
+		cd $$i;\
+		gfortran -O sac.f90;\
+		#yhbatch -N 1 -n 1 -p th_mt zhouchk.sub;\
+		#./a.out;\
+		cd ../;\
+	done;\
+	bash ./chksac1.sh;\
+	cd ../../;\
+
+PMSac_all_D: 00PMSac 11PMSac 22PMSac 33PMSac
+
+PMSac_all_O: 01PMSac 02PMSac 03PMSac 10PMSac 12PMSac 13PMSac 20PMSac 21PMSac 23PMSac 30PMSac 31PMSac 32PMSac
+
+00Sac: 
+	rm -rf ./SACWORK/SAC00;\
+	mkdir ./SACWORK/SAC00;\
+	cd ./SACWORK/SAC00;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/SAC/*.f90 ./;\
+	cp ../../SACMother/SAC/*.sh ./;\
+	cp ../../SACMother/SAC/*.in ./;\
+	cp ../../SACMother/SAC/*.sub ./;\
+	for (( i=1; i<=20; i++ )); do\
+		rm -rf $$i;\
+	done;\
+	rm -rf DATA;\
+	mkdir -p DATA;\
+	for (( i=1; i<=20; i++ )); do\
+		mkdir -p $$i; \
+		cp sac.f90 samp.in seed.in zhouchk.sub $$i/; \
+		if [ $$i -lt 10 ]; then \
+			cp ../TRES00/q00$$i.dat $$i/t.in; \
+			touch DATA/sw00$$i.dat; \
+		else \
+			if [ $$i -lt 100 ]; then \
+				cp ../TRES00/q0$$i.dat $$i/t.in; \
+				touch DATA/sw0$$i.dat; \
+			else \
+				cp ../TRES00/q$$i.dat $$i/t.in; \
+				touch DATA/sw$$i.dat; \
+			fi; \
+		fi;\
+		cd $$i;\
+		gfortran -O sac.f90;\
+		#sbatch -N 1 -n 1 -p th_mt zhouchk.sub;\
+		#./a.out;\
+		cd ../;\
+	done;\
+	bash ./chksac1.sh;\
+	cd ../../;\
+
+01Sac:
+	rm -rf ./SACWORK/SAC01;\
+	mkdir ./SACWORK/SAC01;\
+	cd ./SACWORK/SAC01;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/SAC/*.f90 ./;\
+	cp ../../SACMother/SAC/*.sh ./;\
+	cp ../../SACMother/SAC/*.in ./;\
+	cp ../../SACMother/SAC/*.sub ./;\
+	for (( i=1; i<=20; i++ )); do\
+		rm -rf $$i;\
+	done;\
+	rm -rf DATA;\
+	mkdir -p DATA;\
+	for (( i=1; i<=20; i++ )); do\
+		mkdir -p $$i; \
+		cp sac.f90 samp.in seed.in zhouchk.sub $$i/; \
+		if [ $$i -lt 10 ]; then \
+			cp ../TRES01/q00$$i.dat $$i/t.in; \
+			touch DATA/sw00$$i.dat; \
+		else \
+			if [ $$i -lt 100 ]; then \
+				cp ../TRES01/q0$$i.dat $$i/t.in; \
+				touch DATA/sw0$$i.dat; \
+			else \
+				cp ../TRES01/q$$i.dat $$i/t.in; \
+				touch DATA/sw$$i.dat; \
+			fi; \
+		fi;\
+		cd $$i;\
+		gfortran -O sac.f90;\
+		#sbatch -N 1 -n 1 -p th_mt zhouchk.sub;\
+		#./a.out;\
+		cd ../;\
+	done;\
+	bash ./chksac1.sh;\
+	cd ../../;\
+
+02Sac:
+	rm -rf ./SACWORK/SAC02;\
+	mkdir ./SACWORK/SAC02;\
+	cd ./SACWORK/SAC02;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/SAC/*.f90 ./;\
+	cp ../../SACMother/SAC/*.sh ./;\
+	cp ../../SACMother/SAC/*.in ./;\
+	cp ../../SACMother/SAC/*.sub ./;\
+	for (( i=1; i<=20; i++ )); do\
+		rm -rf $$i;\
+	done;\
+	rm -rf DATA;\
+	mkdir -p DATA;\
+	for (( i=1; i<=20; i++ )); do\
+		mkdir -p $$i; \
+		cp sac.f90 samp.in seed.in zhouchk.sub $$i/; \
+		if [ $$i -lt 10 ]; then \
+			cp ../TRES02/q00$$i.dat $$i/t.in; \
+			touch DATA/sw00$$i.dat; \
+		else \
+			if [ $$i -lt 100 ]; then \
+				cp ../TRES02/q0$$i.dat $$i/t.in; \
+				touch DATA/sw0$$i.dat; \
+			else \
+				cp ../TRES02/q$$i.dat $$i/t.in; \
+				touch DATA/sw$$i.dat; \
+			fi; \
+		fi;\
+		cd $$i;\
+		gfortran -O sac.f90;\
+		#sbatch -N 1 -n 1 -p th_mt zhouchk.sub;\
+		#./a.out;\
+		cd ../;\
+	done;\
+	bash ./chksac1.sh;\
+	cd ../../;\
+
+03Sac:
+	rm -rf ./SACWORK/SAC03;\
+	mkdir ./SACWORK/SAC03;\
+	cd ./SACWORK/SAC03;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/SAC/*.f90 ./;\
+	cp ../../SACMother/SAC/*.sh ./;\
+	cp ../../SACMother/SAC/*.in ./;\
+	cp ../../SACMother/SAC/*.sub ./;\
+	for (( i=1; i<=20; i++ )); do\
+		rm -rf $$i;\
+	done;\
+	rm -rf DATA;\
+	mkdir -p DATA;\
+	for (( i=1; i<=20; i++ )); do\
+		mkdir -p $$i; \
+		cp sac.f90 samp.in seed.in zhouchk.sub $$i/; \
+		if [ $$i -lt 10 ]; then \
+			cp ../TRES03/q00$$i.dat $$i/t.in; \
+			touch DATA/sw00$$i.dat; \
+		else \
+			if [ $$i -lt 100 ]; then \
+				cp ../TRES03/q0$$i.dat $$i/t.in; \
+				touch DATA/sw0$$i.dat; \
+			else \
+				cp ../TRES03/q$$i.dat $$i/t.in; \
+				touch DATA/sw$$i.dat; \
+			fi; \
+		fi;\
+		cd $$i;\
+		gfortran -O sac.f90;\
+		#sbatch -N 1 -n 1 -p th_mt zhouchk.sub;\
+		#./a.out;\
+		cd ../;\
+	done;\
+	bash ./chksac1.sh;\
+	cd ../../;\
+
+10Sac:
+	rm -rf ./SACWORK/SAC10;\
+	mkdir ./SACWORK/SAC10;\
+	cd ./SACWORK/SAC10;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/SAC/*.f90 ./;\
+	cp ../../SACMother/SAC/*.sh ./;\
+	cp ../../SACMother/SAC/*.in ./;\
+	cp ../../SACMother/SAC/*.sub ./;\
+	for (( i=1; i<=20; i++ )); do\
+		rm -rf $$i;\
+	done;\
+	rm -rf DATA;\
+	mkdir -p DATA;\
+	for (( i=1; i<=20; i++ )); do\
+		mkdir -p $$i; \
+		cp sac.f90 samp.in seed.in zhouchk.sub $$i/; \
+		if [ $$i -lt 10 ]; then \
+			cp ../TRES10/q00$$i.dat $$i/t.in; \
+			touch DATA/sw00$$i.dat; \
+		else \
+			if [ $$i -lt 100 ]; then \
+				cp ../TRES10/q0$$i.dat $$i/t.in; \
+				touch DATA/sw0$$i.dat; \
+			else \
+				cp ../TRES10/q$$i.dat $$i/t.in; \
+				touch DATA/sw$$i.dat; \
+			fi; \
+		fi;\
+		cd $$i;\
+		gfortran -O sac.f90;\
+		#sbatch -N 1 -n 1 -p th_mt zhouchk.sub;\
+		#./a.out;\
+		cd ../;\
+	done;\
+	bash ./chksac1.sh;\
+	cd ../../;\
+
+11Sac:
+	rm -rf ./SACWORK/SAC11;\
+	mkdir ./SACWORK/SAC11;\
+	cd ./SACWORK/SAC11;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/SAC/*.f90 ./;\
+	cp ../../SACMother/SAC/*.sh ./;\
+	cp ../../SACMother/SAC/*.in ./;\
+	cp ../../SACMother/SAC/*.sub ./;\
+	for (( i=1; i<=20; i++ )); do\
+		rm -rf $$i;\
+	done;\
+	rm -rf DATA;\
+	mkdir -p DATA;\
+	for (( i=1; i<=20; i++ )); do\
+		mkdir -p $$i; \
+		cp sac.f90 samp.in seed.in zhouchk.sub $$i/; \
+		if [ $$i -lt 10 ]; then \
+			cp ../TRES11/q00$$i.dat $$i/t.in; \
+			touch DATA/sw00$$i.dat; \
+		else \
+			if [ $$i -lt 100 ]; then \
+				cp ../TRES11/q0$$i.dat $$i/t.in; \
+				touch DATA/sw0$$i.dat; \
+			else \
+				cp ../TRES11/q$$i.dat $$i/t.in; \
+				touch DATA/sw$$i.dat; \
+			fi; \
+		fi;\
+		cd $$i;\
+		gfortran -O sac.f90;\
+		#sbatch -N 1 -n 1 -p th_mt zhouchk.sub;\
+		#./a.out;\
+		cd ../;\
+	done;\
+	bash ./chksac1.sh;\
+	cd ../../;\
+
+12Sac:
+	rm -rf ./SACWORK/SAC12;\
+	mkdir ./SACWORK/SAC12;\
+	cd ./SACWORK/SAC12;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/SAC/*.f90 ./;\
+	cp ../../SACMother/SAC/*.sh ./;\
+	cp ../../SACMother/SAC/*.in ./;\
+	cp ../../SACMother/SAC/*.sub ./;\
+	for (( i=1; i<=20; i++ )); do\
+		rm -rf $$i;\
+	done;\
+	rm -rf DATA;\
+	mkdir -p DATA;\
+	for (( i=1; i<=20; i++ )); do\
+		mkdir -p $$i; \
+		cp sac.f90 samp.in seed.in zhouchk.sub $$i/; \
+		if [ $$i -lt 10 ]; then \
+			cp ../TRES12/q00$$i.dat $$i/t.in; \
+			touch DATA/sw00$$i.dat; \
+		else \
+			if [ $$i -lt 100 ]; then \
+				cp ../TRES12/q0$$i.dat $$i/t.in; \
+				touch DATA/sw0$$i.dat; \
+			else \
+				cp ../TRES12/q$$i.dat $$i/t.in; \
+				touch DATA/sw$$i.dat; \
+			fi; \
+		fi;\
+		cd $$i;\
+		gfortran -O sac.f90;\
+		#sbatch -N 1 -n 1 -p th_mt zhouchk.sub;\
+		#./a.out;\
+		cd ../;\
+	done;\
+	bash ./chksac1.sh;\
+	cd ../../;\
+
+13Sac:
+	rm -rf ./SACWORK/SAC13;\
+	mkdir ./SACWORK/SAC13;\
+	cd ./SACWORK/SAC13;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/SAC/*.f90 ./;\
+	cp ../../SACMother/SAC/*.sh ./;\
+	cp ../../SACMother/SAC/*.in ./;\
+	cp ../../SACMother/SAC/*.sub ./;\
+	for (( i=1; i<=20; i++ )); do\
+		rm -rf $$i;\
+	done;\
+	rm -rf DATA;\
+	mkdir -p DATA;\
+	for (( i=1; i<=20; i++ )); do\
+		mkdir -p $$i; \
+		cp sac.f90 samp.in seed.in zhouchk.sub $$i/; \
+		if [ $$i -lt 10 ]; then \
+			cp ../TRES13/q00$$i.dat $$i/t.in; \
+			touch DATA/sw00$$i.dat; \
+		else \
+			if [ $$i -lt 100 ]; then \
+				cp ../TRES13/q0$$i.dat $$i/t.in; \
+				touch DATA/sw0$$i.dat; \
+			else \
+				cp ../TRES13/q$$i.dat $$i/t.in; \
+				touch DATA/sw$$i.dat; \
+			fi; \
+		fi;\
+		cd $$i;\
+		gfortran -O sac.f90;\
+		#sbatch -N 1 -n 1 -p th_mt zhouchk.sub;\
+		#./a.out;\
+		cd ../;\
+	done;\
+	bash ./chksac1.sh;\
+	cd ../../;\
+
+20Sac:
+	rm -rf ./SACWORK/SAC20;\
+	mkdir ./SACWORK/SAC20;\
+	cd ./SACWORK/SAC20;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/SAC/*.f90 ./;\
+	cp ../../SACMother/SAC/*.sh ./;\
+	cp ../../SACMother/SAC/*.in ./;\
+	cp ../../SACMother/SAC/*.sub ./;\
+	for (( i=1; i<=20; i++ )); do\
+		rm -rf $$i;\
+	done;\
+	rm -rf DATA;\
+	mkdir -p DATA;\
+	for (( i=1; i<=20; i++ )); do\
+		mkdir -p $$i; \
+		cp sac.f90 samp.in seed.in zhouchk.sub $$i/; \
+		if [ $$i -lt 10 ]; then \
+			cp ../TRES20/q00$$i.dat $$i/t.in; \
+			touch DATA/sw00$$i.dat; \
+		else \
+			if [ $$i -lt 100 ]; then \
+				cp ../TRES20/q0$$i.dat $$i/t.in; \
+				touch DATA/sw0$$i.dat; \
+			else \
+				cp ../TRES20/q$$i.dat $$i/t.in; \
+				touch DATA/sw$$i.dat; \
+			fi; \
+		fi;\
+		cd $$i;\
+		gfortran -O sac.f90;\
+		#sbatch -N 1 -n 1 -p th_mt zhouchk.sub;\
+		#./a.out;\
+		cd ../;\
+	done;\
+	bash ./chksac1.sh;\
+	cd ../../;\
+
+21Sac:
+	rm -rf ./SACWORK/SAC21;\
+	mkdir ./SACWORK/SAC21;\
+	cd ./SACWORK/SAC21;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/SAC/*.f90 ./;\
+	cp ../../SACMother/SAC/*.sh ./;\
+	cp ../../SACMother/SAC/*.in ./;\
+	cp ../../SACMother/SAC/*.sub ./;\
+	for (( i=1; i<=20; i++ )); do\
+		rm -rf $$i;\
+	done;\
+	rm -rf DATA;\
+	mkdir -p DATA;\
+	for (( i=1; i<=20; i++ )); do\
+		mkdir -p $$i; \
+		cp sac.f90 samp.in seed.in zhouchk.sub $$i/; \
+		if [ $$i -lt 10 ]; then \
+			cp ../TRES21/q00$$i.dat $$i/t.in; \
+			touch DATA/sw00$$i.dat; \
+		else \
+			if [ $$i -lt 100 ]; then \
+				cp ../TRES21/q0$$i.dat $$i/t.in; \
+				touch DATA/sw0$$i.dat; \
+			else \
+				cp ../TRES21/q$$i.dat $$i/t.in; \
+				touch DATA/sw$$i.dat; \
+			fi; \
+		fi;\
+		cd $$i;\
+		gfortran -O sac.f90;\
+		#sbatch -N 1 -n 1 -p th_mt zhouchk.sub;\
+		#./a.out;\
+		cd ../;\
+	done;\
+	bash ./chksac1.sh;\
+	cd ../../;\
+
+22Sac:
+	rm -rf ./SACWORK/SAC22;\
+	mkdir ./SACWORK/SAC22;\
+	cd ./SACWORK/SAC22;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/SAC/*.f90 ./;\
+	cp ../../SACMother/SAC/*.sh ./;\
+	cp ../../SACMother/SAC/*.in ./;\
+	cp ../../SACMother/SAC/*.sub ./;\
+	for (( i=1; i<=20; i++ )); do\
+		rm -rf $$i;\
+	done;\
+	rm -rf DATA;\
+	mkdir -p DATA;\
+	for (( i=1; i<=20; i++ )); do\
+		mkdir -p $$i; \
+		cp sac.f90 samp.in seed.in zhouchk.sub $$i/; \
+		if [ $$i -lt 10 ]; then \
+			cp ../TRES22/q00$$i.dat $$i/t.in; \
+			touch DATA/sw00$$i.dat; \
+		else \
+			if [ $$i -lt 100 ]; then \
+				cp ../TRES22/q0$$i.dat $$i/t.in; \
+				touch DATA/sw0$$i.dat; \
+			else \
+				cp ../TRES22/q$$i.dat $$i/t.in; \
+				touch DATA/sw$$i.dat; \
+			fi; \
+		fi;\
+		cd $$i;\
+		gfortran -O sac.f90;\
+		#sbatch -N 1 -n 1 -p th_mt zhouchk.sub;\
+		#./a.out;\
+		cd ../;\
+	done;\
+	bash ./chksac1.sh;\
+	cd ../../;\
+
+23Sac:
+	rm -rf ./SACWORK/SAC23;\
+	mkdir ./SACWORK/SAC23;\
+	cd ./SACWORK/SAC23;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/SAC/*.f90 ./;\
+	cp ../../SACMother/SAC/*.sh ./;\
+	cp ../../SACMother/SAC/*.in ./;\
+	cp ../../SACMother/SAC/*.sub ./;\
+	for (( i=1; i<=20; i++ )); do\
+		rm -rf $$i;\
+	done;\
+	rm -rf DATA;\
+	mkdir -p DATA;\
+	for (( i=1; i<=20; i++ )); do\
+		mkdir -p $$i; \
+		cp sac.f90 samp.in seed.in zhouchk.sub $$i/; \
+		if [ $$i -lt 10 ]; then \
+			cp ../TRES23/q00$$i.dat $$i/t.in; \
+			touch DATA/sw00$$i.dat; \
+		else \
+			if [ $$i -lt 100 ]; then \
+				cp ../TRES23/q0$$i.dat $$i/t.in; \
+				touch DATA/sw0$$i.dat; \
+			else \
+				cp ../TRES23/q$$i.dat $$i/t.in; \
+				touch DATA/sw$$i.dat; \
+			fi; \
+		fi;\
+		cd $$i;\
+		gfortran -O sac.f90;\
+		#sbatch -N 1 -n 1 -p th_mt zhouchk.sub;\
+		#./a.out;\
+		cd ../;\
+	done;\
+	bash ./chksac1.sh;\
+	cd ../../;\
+
+30Sac: 
+	rm -rf ./SACWORK/SAC30;\
+	mkdir ./SACWORK/SAC30;\
+	cd ./SACWORK/SAC30;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/SAC/*.f90 ./;\
+	cp ../../SACMother/SAC/*.sh ./;\
+	cp ../../SACMother/SAC/*.in ./;\
+	cp ../../SACMother/SAC/*.sub ./;\
+	for (( i=1; i<=20; i++ )); do\
+		rm -rf $$i;\
+	done;\
+	rm -rf DATA;\
+	mkdir -p DATA;\
+	for (( i=1; i<=20; i++ )); do\
+		mkdir -p $$i; \
+		cp sac.f90 samp.in seed.in zhouchk.sub $$i/; \
+		if [ $$i -lt 10 ]; then \
+			cp ../TRES30/q00$$i.dat $$i/t.in; \
+			touch DATA/sw00$$i.dat; \
+		else \
+			if [ $$i -lt 100 ]; then \
+				cp ../TRES30/q0$$i.dat $$i/t.in; \
+				touch DATA/sw0$$i.dat; \
+			else \
+				cp ../TRES30/q$$i.dat $$i/t.in; \
+				touch DATA/sw$$i.dat; \
+			fi; \
+		fi;\
+		cd $$i;\
+		gfortran -O sac.f90;\
+		#sbatch -N 1 -n 1 -p th_mt zhouchk.sub;\
+		#./a.out;\
+		cd ../;\
+	done;\
+	bash ./chksac1.sh;\
+	cd ../../;\
+
+31Sac:
+	rm -rf ./SACWORK/SAC31;\
+	mkdir ./SACWORK/SAC31;\
+	cd ./SACWORK/SAC31;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/SAC/*.f90 ./;\
+	cp ../../SACMother/SAC/*.sh ./;\
+	cp ../../SACMother/SAC/*.in ./;\
+	cp ../../SACMother/SAC/*.sub ./;\
+	for (( i=1; i<=20; i++ )); do\
+		rm -rf $$i;\
+	done;\
+	rm -rf DATA;\
+	mkdir -p DATA;\
+	for (( i=1; i<=20; i++ )); do\
+		mkdir -p $$i; \
+		cp sac.f90 samp.in seed.in zhouchk.sub $$i/; \
+		if [ $$i -lt 10 ]; then \
+			cp ../TRES31/q00$$i.dat $$i/t.in; \
+			touch DATA/sw00$$i.dat; \
+		else \
+			if [ $$i -lt 100 ]; then \
+				cp ../TRES31/q0$$i.dat $$i/t.in; \
+				touch DATA/sw0$$i.dat; \
+			else \
+				cp ../TRES31/q$$i.dat $$i/t.in; \
+				touch DATA/sw$$i.dat; \
+			fi; \
+		fi;\
+		cd $$i;\
+		gfortran -O sac.f90;\
+		#sbatch -N 1 -n 1 -p th_mt zhouchk.sub;\
+		#./a.out;\
+		cd ../;\
+	done;\
+	bash ./chksac1.sh;\
+	cd ../../;\
+
+32Sac:
+	rm -rf ./SACWORK/SAC32;\
+	mkdir ./SACWORK/SAC32;\
+	cd ./SACWORK/SAC32;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/SAC/*.f90 ./;\
+	cp ../../SACMother/SAC/*.sh ./;\
+	cp ../../SACMother/SAC/*.in ./;\
+	cp ../../SACMother/SAC/*.sub ./;\
+	for (( i=1; i<=20; i++ )); do\
+		rm -rf $$i;\
+	done;\
+	rm -rf DATA;\
+	mkdir -p DATA;\
+	for (( i=1; i<=20; i++ )); do\
+		mkdir -p $$i; \
+		cp sac.f90 samp.in seed.in zhouchk.sub $$i/; \
+		if [ $$i -lt 10 ]; then \
+			cp ../TRES32/q00$$i.dat $$i/t.in; \
+			touch DATA/sw00$$i.dat; \
+		else \
+			if [ $$i -lt 100 ]; then \
+				cp ../TRES32/q0$$i.dat $$i/t.in; \
+				touch DATA/sw0$$i.dat; \
+			else \
+				cp ../TRES32/q$$i.dat $$i/t.in; \
+				touch DATA/sw$$i.dat; \
+			fi; \
+		fi;\
+		cd $$i;\
+		gfortran -O sac.f90;\
+		#sbatch -N 1 -n 1 -p th_mt zhouchk.sub;\
+		#./a.out;\
+		cd ../;\
+	done;\
+	bash ./chksac1.sh;\
+	cd ../../;\
+
+33Sac:
+	rm -rf ./SACWORK/SAC33;\
+	mkdir ./SACWORK/SAC33;\
+	cd ./SACWORK/SAC33;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/SAC/*.f90 ./;\
+	cp ../../SACMother/SAC/*.sh ./;\
+	cp ../../SACMother/SAC/*.in ./;\
+	cp ../../SACMother/SAC/*.sub ./;\
+	for (( i=1; i<=20; i++ )); do\
+		rm -rf $$i;\
+	done;\
+	rm -rf DATA;\
+	mkdir -p DATA;\
+	for (( i=1; i<=20; i++ )); do\
+		mkdir -p $$i; \
+		cp sac.f90 samp.in seed.in zhouchk.sub $$i/; \
+		if [ $$i -lt 10 ]; then \
+			cp ../TRES33/q00$$i.dat $$i/t.in; \
+			touch DATA/sw00$$i.dat; \
+		else \
+			if [ $$i -lt 100 ]; then \
+				cp ../TRES33/q0$$i.dat $$i/t.in; \
+				touch DATA/sw0$$i.dat; \
+			else \
+				cp ../TRES33/q$$i.dat $$i/t.in; \
+				touch DATA/sw$$i.dat; \
+			fi; \
+		fi;\
+		cd $$i;\
+		gfortran -O sac.f90;\
+		#sbatch -N 1 -n 1 -p th_mt zhouchk.sub;\
+		#./a.out;\
+		cd ../;\
+	done;\
+	bash ./chksac1.sh;\
+	cd ../../;\
+
+00PMSac:
+	rm -rf ./SACWORK/PMSAC00;\
+	mkdir ./SACWORK/PMSAC00;\
+	cd ./SACWORK/PMSAC00;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/SAC/*.f90 ./;\
+	cp ../../SACMother/SAC/*.sh ./;\
+	cp ../../SACMother/SAC/*.in ./;\
+	cp ../../SACMother/SAC/*.sub ./;\
+	for (( i=1; i<=20; i++ )); do\
+		rm -rf $$i;\
+	done;\
+	rm -rf DATA;\
+	mkdir -p DATA;\
+	for (( i=1; i<=20; i++ )); do\
+		mkdir -p $$i; \
+		cp sac.f90 samp.in seed.in zhouchk.sub $$i/; \
+		if [ $$i -lt 10 ]; then \
+			cp ../PMTRES00/q00$$i.dat $$i/t.in; \
+			touch DATA/sw00$$i.dat; \
+		else \
+			if [ $$i -lt 100 ]; then \
+				cp ../PMTRES00/q0$$i.dat $$i/t.in; \
+				touch DATA/sw0$$i.dat; \
+			else \
+				cp ../PMTRES00/q$$i.dat $$i/t.in; \
+				touch DATA/sw$$i.dat; \
+			fi; \
+		fi;\
+		cd $$i;\
+		gfortran -O sac.f90;\
+		#sbatch -N 1 -n 1 -p th_mt zhouchk.sub;\
+		#./a.out;\
+		cd ../;\
+	done;\
+	bash ./chksac1.sh;\
+	cd ../../;\
+
+01PMSac:
+	rm -rf ./SACWORK/PMSAC01;\
+	mkdir ./SACWORK/PMSAC01;\
+	cd ./SACWORK/PMSAC01;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/SAC/*.f90 ./;\
+	cp ../../SACMother/SAC/*.sh ./;\
+	cp ../../SACMother/SAC/*.in ./;\
+	cp ../../SACMother/SAC/*.sub ./;\
+	for (( i=1; i<=20; i++ )); do\
+		rm -rf $$i;\
+	done;\
+	rm -rf DATA;\
+	mkdir -p DATA;\
+	for (( i=1; i<=20; i++ )); do\
+		mkdir -p $$i; \
+		cp sac.f90 samp.in seed.in zhouchk.sub $$i/; \
+		if [ $$i -lt 10 ]; then \
+			cp ../PMTRES01/q00$$i.dat $$i/t.in; \
+			touch DATA/sw00$$i.dat; \
+		else \
+			if [ $$i -lt 100 ]; then \
+				cp ../PMTRES01/q0$$i.dat $$i/t.in; \
+				touch DATA/sw0$$i.dat; \
+			else \
+				cp ../PMTRES01/q$$i.dat $$i/t.in; \
+				touch DATA/sw$$i.dat; \
+			fi; \
+		fi;\
+		cd $$i;\
+		gfortran -O sac.f90;\
+		#sbatch -N 1 -n 1 -p th_mt zhouchk.sub;\
+		#./a.out;\
+		cd ../;\
+	done;\
+	bash ./chksac1.sh;\
+	cd ../../;\
+
+02PMSac:
+	rm -rf ./SACWORK/PMSAC02;\
+	mkdir ./SACWORK/PMSAC02;\
+	cd ./SACWORK/PMSAC02;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/SAC/*.f90 ./;\
+	cp ../../SACMother/SAC/*.sh ./;\
+	cp ../../SACMother/SAC/*.in ./;\
+	cp ../../SACMother/SAC/*.sub ./;\
+	for (( i=1; i<=20; i++ )); do\
+		rm -rf $$i;\
+	done;\
+	rm -rf DATA;\
+	mkdir -p DATA;\
+	for (( i=1; i<=20; i++ )); do\
+		mkdir -p $$i; \
+		cp sac.f90 samp.in seed.in zhouchk.sub $$i/; \
+		if [ $$i -lt 10 ]; then \
+			cp ../PMTRES02/q00$$i.dat $$i/t.in; \
+			touch DATA/sw00$$i.dat; \
+		else \
+			if [ $$i -lt 100 ]; then \
+				cp ../PMTRES02/q0$$i.dat $$i/t.in; \
+				touch DATA/sw0$$i.dat; \
+			else \
+				cp ../PMTRES02/q$$i.dat $$i/t.in; \
+				touch DATA/sw$$i.dat; \
+			fi; \
+		fi;\
+		cd $$i;\
+		gfortran -O sac.f90;\
+		#sbatch -N 1 -n 1 -p th_mt zhouchk.sub;\
+		#./a.out;\
+		cd ../;\
+	done;\
+	bash ./chksac1.sh;\
+	cd ../../;\
+
+03PMSac:
+	rm -rf ./SACWORK/PMSAC03;\
+	mkdir ./SACWORK/PMSAC03;\
+	cd ./SACWORK/PMSAC03;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/SAC/*.f90 ./;\
+	cp ../../SACMother/SAC/*.sh ./;\
+	cp ../../SACMother/SAC/*.in ./;\
+	cp ../../SACMother/SAC/*.sub ./;\
+	for (( i=1; i<=20; i++ )); do\
+		rm -rf $$i;\
+	done;\
+	rm -rf DATA;\
+	mkdir -p DATA;\
+	for (( i=1; i<=20; i++ )); do\
+		mkdir -p $$i; \
+		cp sac.f90 samp.in seed.in zhouchk.sub $$i/; \
+		if [ $$i -lt 10 ]; then \
+			cp ../PMTRES03/q00$$i.dat $$i/t.in; \
+			touch DATA/sw00$$i.dat; \
+		else \
+			if [ $$i -lt 100 ]; then \
+				cp ../PMTRES03/q0$$i.dat $$i/t.in; \
+				touch DATA/sw0$$i.dat; \
+			else \
+				cp ../PMTRES03/q$$i.dat $$i/t.in; \
+				touch DATA/sw$$i.dat; \
+			fi; \
+		fi;\
+		cd $$i;\
+		gfortran -O sac.f90;\
+		#sbatch -N 1 -n 1 -p th_mt zhouchk.sub;\
+		#./a.out;\
+		cd ../;\
+	done;\
+	bash ./chksac1.sh;\
+	cd ../../;\
+
+10PMSac:
+	rm -rf ./SACWORK/PMSAC10;\
+	mkdir ./SACWORK/PMSAC10;\
+	cd ./SACWORK/PMSAC10;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/SAC/*.f90 ./;\
+	cp ../../SACMother/SAC/*.sh ./;\
+	cp ../../SACMother/SAC/*.in ./;\
+	cp ../../SACMother/SAC/*.sub ./;\
+	for (( i=1; i<=20; i++ )); do\
+		rm -rf $$i;\
+	done;\
+	rm -rf DATA;\
+	mkdir -p DATA;\
+	for (( i=1; i<=20; i++ )); do\
+		mkdir -p $$i; \
+		cp sac.f90 samp.in seed.in zhouchk.sub $$i/; \
+		if [ $$i -lt 10 ]; then \
+			cp ../PMTRES03/q00$$i.dat $$i/t.in; \
+			touch DATA/sw00$$i.dat; \
+		else \
+			if [ $$i -lt 100 ]; then \
+				cp ../PMTRES03/q0$$i.dat $$i/t.in; \
+				touch DATA/sw0$$i.dat; \
+			else \
+				cp ../PMTRES03/q$$i.dat $$i/t.in; \
+				touch DATA/sw$$i.dat; \
+			fi; \
+		fi;\
+		cd $$i;\
+		gfortran -O sac.f90;\
+		#sbatch -N 1 -n 1 -p th_mt zhouchk.sub;\
+		#./a.out;\
+		cd ../;\
+	done;\
+	bash ./chksac1.sh;\
+	cd ../../;\
+
+11PMSac:
+	rm -rf ./SACWORK/PMSAC11;\
+	mkdir ./SACWORK/PMSAC11;\
+	cd ./SACWORK/PMSAC11;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/SAC/*.f90 ./;\
+	cp ../../SACMother/SAC/*.sh ./;\
+	cp ../../SACMother/SAC/*.in ./;\
+	cp ../../SACMother/SAC/*.sub ./;\
+	for (( i=1; i<=20; i++ )); do\
+		rm -rf $$i;\
+	done;\
+	rm -rf DATA;\
+	mkdir -p DATA;\
+	for (( i=1; i<=20; i++ )); do\
+		mkdir -p $$i; \
+		cp sac.f90 samp.in seed.in zhouchk.sub $$i/; \
+		if [ $$i -lt 10 ]; then \
+			cp ../PMTRES03/q00$$i.dat $$i/t.in; \
+			touch DATA/sw00$$i.dat; \
+		else \
+			if [ $$i -lt 100 ]; then \
+				cp ../PMTRES03/q0$$i.dat $$i/t.in; \
+				touch DATA/sw0$$i.dat; \
+			else \
+				cp ../PMTRES03/q$$i.dat $$i/t.in; \
+				touch DATA/sw$$i.dat; \
+			fi; \
+		fi;\
+		cd $$i;\
+		gfortran -O sac.f90;\
+		#sbatch -N 1 -n 1 -p th_mt zhouchk.sub;\
+		#./a.out;\
+		cd ../;\
+	done;\
+	bash ./chksac1.sh;\
+	cd ../../;\
+
+12PMSac:
+	rm -rf ./SACWORK/PMSAC12;\
+	mkdir ./SACWORK/PMSAC12;\
+	cd ./SACWORK/PMSAC12;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/SAC/*.f90 ./;\
+	cp ../../SACMother/SAC/*.sh ./;\
+	cp ../../SACMother/SAC/*.in ./;\
+	cp ../../SACMother/SAC/*.sub ./;\
+	for (( i=1; i<=20; i++ )); do\
+		rm -rf $$i;\
+	done;\
+	rm -rf DATA;\
+	mkdir -p DATA;\
+	for (( i=1; i<=20; i++ )); do\
+		mkdir -p $$i; \
+		cp sac.f90 samp.in seed.in zhouchk.sub $$i/; \
+		if [ $$i -lt 10 ]; then \
+			cp ../PMTRES03/q00$$i.dat $$i/t.in; \
+			touch DATA/sw00$$i.dat; \
+		else \
+			if [ $$i -lt 100 ]; then \
+				cp ../PMTRES03/q0$$i.dat $$i/t.in; \
+				touch DATA/sw0$$i.dat; \
+			else \
+				cp ../PMTRES03/q$$i.dat $$i/t.in; \
+				touch DATA/sw$$i.dat; \
+			fi; \
+		fi;\
+		cd $$i;\
+		gfortran -O sac.f90;\
+		#sbatch -N 1 -n 1 -p th_mt zhouchk.sub;\
+		#./a.out;\
+		cd ../;\
+	done;\
+	bash ./chksac1.sh;\
+	cd ../../;\
+
+13PMSac:
+	rm -rf ./SACWORK/PMSAC13;\
+	mkdir ./SACWORK/PMSAC13;\
+	cd ./SACWORK/PMSAC13;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/SAC/*.f90 ./;\
+	cp ../../SACMother/SAC/*.sh ./;\
+	cp ../../SACMother/SAC/*.in ./;\
+	cp ../../SACMother/SAC/*.sub ./;\
+	for (( i=1; i<=20; i++ )); do\
+		rm -rf $$i;\
+	done;\
+	rm -rf DATA;\
+	mkdir -p DATA;\
+	for (( i=1; i<=20; i++ )); do\
+		mkdir -p $$i; \
+		cp sac.f90 samp.in seed.in zhouchk.sub $$i/; \
+		if [ $$i -lt 10 ]; then \
+			cp ../PMTRES13/q00$$i.dat $$i/t.in; \
+			touch DATA/sw00$$i.dat; \
+		else \
+			if [ $$i -lt 100 ]; then \
+				cp ../PMTRES13/q0$$i.dat $$i/t.in; \
+				touch DATA/sw0$$i.dat; \
+			else \
+				cp ../PMTRES13/q$$i.dat $$i/t.in; \
+				touch DATA/sw$$i.dat; \
+			fi; \
+		fi;\
+		cd $$i;\
+		gfortran -O sac.f90;\
+		#sbatch -N 1 -n 1 -p th_mt zhouchk.sub;\
+		#./a.out;\
+		cd ../;\
+	done;\
+	bash ./chksac1.sh;\
+	cd ../../;\
+
+20PMSac:
+	rm -rf ./SACWORK/PMSAC20;\
+	mkdir ./SACWORK/PMSAC20;\
+	cd ./SACWORK/PMSAC20;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/SAC/*.f90 ./;\
+	cp ../../SACMother/SAC/*.sh ./;\
+	cp ../../SACMother/SAC/*.in ./;\
+	cp ../../SACMother/SAC/*.sub ./;\
+	for (( i=1; i<=20; i++ )); do\
+		rm -rf $$i;\
+	done;\
+	rm -rf DATA;\
+	mkdir -p DATA;\
+	for (( i=1; i<=20; i++ )); do\
+		mkdir -p $$i; \
+		cp sac.f90 samp.in seed.in zhouchk.sub $$i/; \
+		if [ $$i -lt 10 ]; then \
+			cp ../PMTRES20/q00$$i.dat $$i/t.in; \
+			touch DATA/sw00$$i.dat; \
+		else \
+			if [ $$i -lt 100 ]; then \
+				cp ../PMTRES20/q0$$i.dat $$i/t.in; \
+				touch DATA/sw0$$i.dat; \
+			else \
+				cp ../PMTRES20/q$$i.dat $$i/t.in; \
+				touch DATA/sw$$i.dat; \
+			fi; \
+		fi;\
+		cd $$i;\
+		gfortran -O sac.f90;\
+		#sbatch -N 1 -n 1 -p th_mt zhouchk.sub;\
+		#./a.out;\
+		cd ../;\
+	done;\
+	bash ./chksac1.sh;\
+	cd ../../;\
+
+21PMSac:
+	rm -rf ./SACWORK/PMSAC21;\
+	mkdir ./SACWORK/PMSAC21;\
+	cd ./SACWORK/PMSAC21;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/SAC/*.f90 ./;\
+	cp ../../SACMother/SAC/*.sh ./;\
+	cp ../../SACMother/SAC/*.in ./;\
+	cp ../../SACMother/SAC/*.sub ./;\
+	for (( i=1; i<=20; i++ )); do\
+		rm -rf $$i;\
+	done;\
+	rm -rf DATA;\
+	mkdir -p DATA;\
+	for (( i=1; i<=20; i++ )); do\
+		mkdir -p $$i; \
+		cp sac.f90 samp.in seed.in zhouchk.sub $$i/; \
+		if [ $$i -lt 10 ]; then \
+			cp ../PMTRES21/q00$$i.dat $$i/t.in; \
+			touch DATA/sw00$$i.dat; \
+		else \
+			if [ $$i -lt 100 ]; then \
+				cp ../PMTRES21/q0$$i.dat $$i/t.in; \
+				touch DATA/sw0$$i.dat; \
+			else \
+				cp ../PMTRES21/q$$i.dat $$i/t.in; \
+				touch DATA/sw$$i.dat; \
+			fi; \
+		fi;\
+		cd $$i;\
+		gfortran -O sac.f90;\
+		#sbatch -N 1 -n 1 -p th_mt zhouchk.sub;\
+		#./a.out;\
+		cd ../;\
+	done;\
+	bash ./chksac1.sh;\
+	cd ../../;\
+
+22PMSac:
+	rm -rf ./SACWORK/PMSAC22;\
+	mkdir ./SACWORK/PMSAC22;\
+	cd ./SACWORK/PMSAC22;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/SAC/*.f90 ./;\
+	cp ../../SACMother/SAC/*.sh ./;\
+	cp ../../SACMother/SAC/*.in ./;\
+	cp ../../SACMother/SAC/*.sub ./;\
+	for (( i=1; i<=20; i++ )); do\
+		rm -rf $$i;\
+	done;\
+	rm -rf DATA;\
+	mkdir -p DATA;\
+	for (( i=1; i<=20; i++ )); do\
+		mkdir -p $$i; \
+		cp sac.f90 samp.in seed.in zhouchk.sub $$i/; \
+		if [ $$i -lt 10 ]; then \
+			cp ../PMTRES22/q00$$i.dat $$i/t.in; \
+			touch DATA/sw00$$i.dat; \
+		else \
+			if [ $$i -lt 100 ]; then \
+				cp ../PMTRES22/q0$$i.dat $$i/t.in; \
+				touch DATA/sw0$$i.dat; \
+			else \
+				cp ../PMTRES22/q$$i.dat $$i/t.in; \
+				touch DATA/sw$$i.dat; \
+			fi; \
+		fi;\
+		cd $$i;\
+		gfortran -O sac.f90;\
+		#sbatch -N 1 -n 1 -p th_mt zhouchk.sub;\
+		#./a.out;\
+		cd ../;\
+	done;\
+	bash ./chksac1.sh;\
+	cd ../../;\
+
+23PMSac:
+	rm -rf ./SACWORK/PMSAC23;\
+	mkdir ./SACWORK/PMSAC23;\
+	cd ./SACWORK/PMSAC23;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/SAC/*.f90 ./;\
+	cp ../../SACMother/SAC/*.sh ./;\
+	cp ../../SACMother/SAC/*.in ./;\
+	cp ../../SACMother/SAC/*.sub ./;\
+	for (( i=1; i<=20; i++ )); do\
+		rm -rf $$i;\
+	done;\
+	rm -rf DATA;\
+	mkdir -p DATA;\
+	for (( i=1; i<=20; i++ )); do\
+		mkdir -p $$i; \
+		cp sac.f90 samp.in seed.in zhouchk.sub $$i/; \
+		if [ $$i -lt 10 ]; then \
+			cp ../PMTRES23/q00$$i.dat $$i/t.in; \
+			touch DATA/sw00$$i.dat; \
+		else \
+			if [ $$i -lt 100 ]; then \
+				cp ../PMTRES23/q0$$i.dat $$i/t.in; \
+				touch DATA/sw0$$i.dat; \
+			else \
+				cp ../PMTRES23/q$$i.dat $$i/t.in; \
+				touch DATA/sw$$i.dat; \
+			fi; \
+		fi;\
+		cd $$i;\
+		gfortran -O sac.f90;\
+		#sbatch -N 1 -n 1 -p th_mt zhouchk.sub;\
+		#./a.out;\
+		cd ../;\
+	done;\
+	bash ./chksac1.sh;\
+	cd ../../;\
+
+30PMSac:
+	rm -rf ./SACWORK/PMSAC30;\
+	mkdir ./SACWORK/PMSAC30;\
+	cd ./SACWORK/PMSAC30;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/SAC/*.f90 ./;\
+	cp ../../SACMother/SAC/*.sh ./;\
+	cp ../../SACMother/SAC/*.in ./;\
+	cp ../../SACMother/SAC/*.sub ./;\
+	for (( i=1; i<=20; i++ )); do\
+		rm -rf $$i;\
+	done;\
+	rm -rf DATA;\
+	mkdir -p DATA;\
+	for (( i=1; i<=20; i++ )); do\
+		mkdir -p $$i; \
+		cp sac.f90 samp.in seed.in zhouchk.sub $$i/; \
+		if [ $$i -lt 10 ]; then \
+			cp ../PMTRES30/q00$$i.dat $$i/t.in; \
+			touch DATA/sw00$$i.dat; \
+		else \
+			if [ $$i -lt 100 ]; then \
+				cp ../PMTRES30/q0$$i.dat $$i/t.in; \
+				touch DATA/sw0$$i.dat; \
+			else \
+				cp ../PMTRES30/q$$i.dat $$i/t.in; \
+				touch DATA/sw$$i.dat; \
+			fi; \
+		fi;\
+		cd $$i;\
+		gfortran -O sac.f90;\
+		#sbatch -N 1 -n 1 -p th_mt zhouchk.sub;\
+		#./a.out;\
+		cd ../;\
+	done;\
+	bash ./chksac1.sh;\
+	cd ../../;\
+
+31PMSac:
+	rm -rf ./SACWORK/PMSAC31;\
+	mkdir ./SACWORK/PMSAC31;\
+	cd ./SACWORK/PMSAC31;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/SAC/*.f90 ./;\
+	cp ../../SACMother/SAC/*.sh ./;\
+	cp ../../SACMother/SAC/*.in ./;\
+	cp ../../SACMother/SAC/*.sub ./;\
+	for (( i=1; i<=20; i++ )); do\
+		rm -rf $$i;\
+	done;\
+	rm -rf DATA;\
+	mkdir -p DATA;\
+	for (( i=1; i<=20; i++ )); do\
+		mkdir -p $$i; \
+		cp sac.f90 samp.in seed.in zhouchk.sub $$i/; \
+		if [ $$i -lt 10 ]; then \
+			cp ../PMTRES31/q00$$i.dat $$i/t.in; \
+			touch DATA/sw00$$i.dat; \
+		else \
+			if [ $$i -lt 100 ]; then \
+				cp ../PMTRES31/q0$$i.dat $$i/t.in; \
+				touch DATA/sw0$$i.dat; \
+			else \
+				cp ../PMTRES31/q$$i.dat $$i/t.in; \
+				touch DATA/sw$$i.dat; \
+			fi; \
+		fi;\
+		cd $$i;\
+		gfortran -O sac.f90;\
+		#sbatch -N 1 -n 1 -p th_mt zhouchk.sub;\
+		#./a.out;\
+		cd ../;\
+	done;\
+	bash ./chksac1.sh;\
+	cd ../../;\
+
+32PMSac:
+	rm -rf ./SACWORK/PMSAC32;\
+	mkdir ./SACWORK/PMSAC32;\
+	cd ./SACWORK/PMSAC32;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/SAC/*.f90 ./;\
+	cp ../../SACMother/SAC/*.sh ./;\
+	cp ../../SACMother/SAC/*.in ./;\
+	cp ../../SACMother/SAC/*.sub ./;\
+	for (( i=1; i<=20; i++ )); do\
+		rm -rf $$i;\
+	done;\
+	rm -rf DATA;\
+	mkdir -p DATA;\
+	for (( i=1; i<=20; i++ )); do\
+		mkdir -p $$i; \
+		cp sac.f90 samp.in seed.in zhouchk.sub $$i/; \
+		if [ $$i -lt 10 ]; then \
+			cp ../PMTRES32/q00$$i.dat $$i/t.in; \
+			touch DATA/sw00$$i.dat; \
+		else \
+			if [ $$i -lt 100 ]; then \
+				cp ../PMTRES32/q0$$i.dat $$i/t.in; \
+				touch DATA/sw0$$i.dat; \
+			else \
+				cp ../PMTRES32/q$$i.dat $$i/t.in; \
+				touch DATA/sw$$i.dat; \
+			fi; \
+		fi;\
+		cd $$i;\
+		gfortran -O sac.f90;\
+		#sbatch -N 1 -n 1 -p th_mt zhouchk.sub;\
+		#./a.out;\
+		cd ../;\
+	done;\
+	bash ./chksac1.sh;\
+	cd ../../;\
+
+33PMSac:
+	rm -rf ./SACWORK/PMSAC33;\
+	mkdir ./SACWORK/PMSAC33;\
+	cd ./SACWORK/PMSAC33;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/SAC/*.f90 ./;\
+	cp ../../SACMother/SAC/*.sh ./;\
+	cp ../../SACMother/SAC/*.in ./;\
+	cp ../../SACMother/SAC/*.sub ./;\
+	for (( i=1; i<=20; i++ )); do\
+		rm -rf $$i;\
+	done;\
+	rm -rf DATA;\
+	mkdir -p DATA;\
+	for (( i=1; i<=20; i++ )); do\
+		mkdir -p $$i; \
+		cp sac.f90 samp.in seed.in zhouchk.sub $$i/; \
+		if [ $$i -lt 10 ]; then \
+			cp ../PMTRES33/q00$$i.dat $$i/t.in; \
+			touch DATA/sw00$$i.dat; \
+		else \
+			if [ $$i -lt 100 ]; then \
+				cp ../PMTRES33/q0$$i.dat $$i/t.in; \
+				touch DATA/sw0$$i.dat; \
+			else \
+				cp ../PMTRES33/q$$i.dat $$i/t.in; \
+				touch DATA/sw$$i.dat; \
+			fi; \
+		fi;\
+		cd $$i;\
+		gfortran -O sac.f90;\
+		#sbatch -N 1 -n 1 -p th_mt zhouchk.sub;\
+		#./a.out;\
+		cd ../;\
+	done;\
+	bash ./chksac1.sh;\
+	cd ../../;\
+
+Data:
+	pwd;\
+	cd DATA/;\
+	pwd;\
+	find -name "*.dat" | xargs rm -f;\
+	find -name "*.in" | xargs rm -f;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	cp ../SSE/qidx.log qidx.log;\
+	cp ../SACWORK/PMSACTO/samp.in samp.in;\
+	rm -rf ./sac_qfi.dat;\
+	touch sac_qfi.dat;\
+	rm -rf ./sacpm_qfi.dat;\
+	touch sacpm_qfi.dat;\
+	for (( i=1; i<=20; i++ )); do\
+		if [ $$i -lt 10 ]; then \
+			touch swdd00$$i.dat;\
+			touch swto00$$i.dat;\
+			touch pmto00$$i.dat;\
+		else \
+			if [ $$i -lt 100 ]; then \
+				touch swdd0$$i.dat;\
+				touch swto0$$i.dat;\
+				touch pmto0$$i.dat;\
+			else \
+				touch swdd$$i.dat;\
+				touch swto$$i.dat;\
+				touch pmto$$i.dat;\
+			fi; \
+		fi;\
+		cp ../SACWORK/SAC/$$i/sw.dat swdd*$$i.dat;\
+		cat ../SACWORK/SAC/$$i/qfi.dat >> ./sac_zz_dd_qfi.dat;\
+		cp ../SACWORK/SACTO/$$i/sw.dat swto*$$i.dat;\
+		cat ../SACWORK/SACTO/$$i/qfi.dat >> ./sac_zz_to_qfi.dat;\
+		cp ../SACWORK/PMSACTO/$$i/sw.dat pmto*$$i.dat;\
+		cat ../SACWORK/PMSACTO/$$i/qfi.dat >> ./sac_pm_to_qfi.dat;\
+	done;\
+	gfortran -O data.f90;\
+	./a.out;\
+	rm -f sw*;\
+	rm -f pm*;\
+	cd ../;\
+
+Clean : 
+		find -name "*.mod" | xargs rm -f;\
+		find -name "*.out" | xargs rm -f;\
+		find -name "res*.log" | xargs rm -f;\
+
+		cd SAC;\
+		for (( i=1; i <= 33; i++ )); do\
+			rm -rf $$i;\
+		done
+		cd ../;\
+
+CleanData : 
+		find -name "*.dat" | xargs rm -f;\
+		find -name "*.log" | xargs rm -f;\
+		
+		cd SAC;\
+		rm -rf DATA;\
+		cd ../;\
+
+CleanAll :Clean CleanData
+
+
+GBTresTo:
+	rm -rf ./SACWORK/GBTRESTO;\
+	mkdir ./SACWORK/GBTRESTO;\
+	cd ./SACWORK/GBTRESTO/;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/TRES/*.f90 ./;\
+	cp ../../SACMother/TRES/*.f ./;\
+	cp ../../SACMother/TRES/*.in ./;\
+	cp ../../SSE/gbcr.dat tcor.in; \
+	cp ../../SSE/tgrid.dat tgrid.in; \
+	cp ../../SSE/qidx.log qidx.log;\
+	cp tres00.in tres.in;\
+	cat tres.in;\
+	gfortran -O tres.f90 dsyev.f;\
+	#yhbatch -N 1 -n 1 -p th_ft ZhouchkTres.sub;\
+	./a.out;\
+ 	cp tres01_a.in tres.in;\
+ 	cat tres.in;\
+ 	./a.out;\
+ 	cp tres01_b.in tres.in;\
+ 	cat tres.in;\
+ 	./a.out;\
+ 	cp tres01_c.in tres.in;\
+ 	cat tres.in;\
+ 	./a.out;\
+ 	cp tres01_d.in tres.in;\
+ 	cat tres.in;\
+ 	./a.out;\
+	cd ../../;\
+
+
+
+GBSacTo:
+	rm -rf ./SACWORK/GBSACTO;\
+	mkdir ./SACWORK/GBSACTO;\
+	cd ./SACWORK/GBSACTO;\
+	find -name "*.mod" | xargs rm -f;\
+	find -name "*.out" | xargs rm -f;\
+	find -name "*.dat" | xargs rm -f;\
+	cp ../../SACMother/SAC/*.f90 ./;\
+	cp ../../SACMother/SAC/*.sh ./;\
+	cp ../../SACMother/SAC/*.in ./;\
+	cp ../../SACMother/SAC/*.sub ./;\
+	for (( i=1; i<=20; i++ )); do\
+		rm -rf $$i;\
+	done;\
+	rm -rf DATA;\
+	mkdir -p DATA;\
+	for (( i=1; i<=20; i++ )); do\
+		mkdir -p $$i; \
+		cp sac.f90 samp.in seed.in zhouchk.sub $$i/; \
+		if [ $$i -lt 10 ]; then \
+			cp ../GBTRESTO/q00$$i.dat $$i/t.in; \
+			touch DATA/sw00$$i.dat; \
+		else \
+			if [ $$i -lt 100 ]; then \
+				cp ../GBTRESTO/q0$$i.dat $$i/t.in; \
+				touch DATA/sw0$$i.dat; \
+			else \
+				cp ../GBTRESTO/q$$i.dat $$i/t.in; \
+				touch DATA/sw$$i.dat; \
+			fi; \
+		fi;\
+		cd $$i;\
+		gfortran -O sac.f90;\
+		#sbatch -N 1 -n 1 -p th_mt zhouchk.sub;\
+		#./a.out;\
+		cd ../;\
+	done;\
+	bash ./chksac1.sh;\
+	cd ../../;\

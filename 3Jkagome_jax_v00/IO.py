@@ -358,6 +358,7 @@ def write_results_to_file(
     spinon_gap: float = 0.0,
     condensate_density: float = 0.0,
     metadata: Optional[Dict[str, Any]] = None,
+    verbose: bool = True,
 ) -> str:
     """
     将 27-site 3J kagome 鞍点结果同时保存为无损 .npz 文件与可读文本摘要 (.dat)。
@@ -422,9 +423,14 @@ def write_results_to_file(
             mask = (b_types == t_id)
             f.write(f"abs_A_{t_name}_mean = {float(np.mean(np.abs(A_arr[mask]))):.15e}\n")
             f.write(f"abs_B_{t_name}_mean = {float(np.mean(np.abs(B_arr[mask]))):.15e}\n")
+        if metadata:
+            for extra_key in ("eps1_216_raw", "eps1_216_reg", "energy_total_1overN"):
+                if extra_key in metadata and np.isfinite(float(metadata[extra_key])):
+                    f.write(f"{extra_key} = {float(metadata[extra_key]):.15e}\n")
         f.write(f"npz_file = {npz_path}\n")
 
-    print(f"鞍点结果已保存到: {npz_path} (摘要: {dat_path})")
+    if verbose:
+        print(f"鞍点结果已保存到: {npz_path} (摘要: {dat_path})")
     return npz_path
 
 
@@ -469,54 +475,93 @@ def plot_point_bond_check(
     filepath_spin: str = "cellspin.in",
     save_path: Optional[str] = None,
 ):
-    """绘制 27-site 3J kagome 原胞格点与 J1/J2/Jh 三类键型核验图。"""
+    """绘制 27-site 3J kagome 原胞格点、J1/J2/Jh 三类键型及 bond.log 参考方向箭头核验图。"""
+    from matplotlib.lines import Line2D
+
     dim, unit_vectors = read_unit_vectors(filepath=filepath_unit_vector)
     if dim != 2:
         raise ValueError(f"仅支持 2D 可视化，当前 dim={dim}")
     _, n_spin, spin_positions = read_spin_in_cell(dim=dim, filepath=filepath_spin)
     bond_table, _, _ = read_bond_table(filepath=filepath_bond)
 
-    fig, ax = plt.subplots(figsize=(9, 8))
-    type_colors = {0: "#1f5aa6", 1: "#d62728", 2: "#2ca02c"}  # J1=blue, J2=red, Jh=green (同论文 Fig.1)
-    used = set()
+    fig, ax = plt.subplots(figsize=(8.6, 6.2))
+    type_colors = {0: "#1f77b4", 1: "#d62728", 2: "#2ca02c"}  # J1=blue, J2=red, Jh=green
+    type_labels = {0: r"$J_1$ (18)", 1: r"$J_2$ (18)", 2: r"$J_{\bigcirc}$ (18)"}
 
     for row in bond_table:
         i, j = int(row[0]), int(row[1])
         sx, sy = row[2], row[3]
         btype = int(row[6])
+        col = type_colors[btype]
         pos_i = spin_positions[i]
         pos_j = spin_positions[j] + sx * unit_vectors[0] + sy * unit_vectors[1]
-        label = BOND_TYPE_NAMES[btype] if btype not in used else None
-        used.add(btype)
-        ax.plot([pos_i[0], pos_j[0]], [pos_i[1], pos_j[1]],
-                color=type_colors[btype], linewidth=2.2, alpha=0.85, label=label)
+        ax.plot(
+            [pos_i[0], pos_j[0]], [pos_i[1], pos_j[1]],
+            color=col, linewidth=2.3, alpha=0.9, zorder=2,
+        )
+        # 在每条键中点沿 bond.log 固定参考方向 i -> j 绘制箭头
+        vec = pos_j - pos_i
+        norm = float(np.linalg.norm(vec))
+        if norm > 1e-12:
+            d = vec / norm
+            mid = 0.5 * (pos_i + pos_j)
+            ax.annotate(
+                "",
+                xy=(mid[0] + 0.14 * d[0], mid[1] + 0.14 * d[1]),
+                xytext=(mid[0] - 0.14 * d[0], mid[1] - 0.14 * d[1]),
+                arrowprops=dict(
+                    arrowstyle="-|>,head_length=0.45,head_width=0.24",
+                    color=col, lw=1.4, shrinkA=0, shrinkB=0,
+                ),
+                zorder=4,
+            )
 
     # 区分六角环格点 (1..18) 与桥接格点 (19..27)
-    ax.scatter(spin_positions[:18, 0], spin_positions[:18, 1],
-               c="white", edgecolors="black", s=90, zorder=5, label="Hexagon sites (1–18)")
-    ax.scatter(spin_positions[18:, 0], spin_positions[18:, 1],
-               c="#ffdd57", edgecolors="black", s=90, zorder=5, label="Bridge sites (19–27)")
+    ax.scatter(
+        spin_positions[:18, 0], spin_positions[:18, 1],
+        c="#111111", edgecolors="black", s=105, zorder=5,
+    )
+    ax.scatter(
+        spin_positions[18:, 0], spin_positions[18:, 1],
+        c="#ff9800", edgecolors="black", marker="s", s=105, linewidth=1.0, zorder=5,
+    )
 
     for idx in range(n_spin):
-        ax.text(spin_positions[idx, 0] + 0.08, spin_positions[idx, 1] + 0.08,
-                str(idx + 1), fontsize=8, zorder=6)
+        ax.text(
+            spin_positions[idx, 0] + 0.10, spin_positions[idx, 1] + 0.08,
+            str(idx + 1), fontsize=8.5, fontweight="bold", zorder=6,
+        )
 
     # 绘制 27-site 磁原胞平行四边形边界
     origin = np.array([0.0, 0.0])
     A1, A2 = unit_vectors[0], unit_vectors[1]
     cell_poly = np.array([origin, A1, A1 + A2, A2, origin])
-    ax.plot(cell_poly[:, 0], cell_poly[:, 1], "k--", linewidth=1.2, alpha=0.6, label="27-site unit cell")
+    ax.plot(cell_poly[:, 0], cell_poly[:, 1], "k:", linewidth=1.4, alpha=0.75, zorder=3)
 
-    ax.set_title("27-Site 3J Kagome Magnetic Unit Cell (J1 / J2 / Jh)")
-    ax.set_xlabel("x")
-    ax.set_ylabel("y")
+    handles = [
+        Line2D([0], [0], color=type_colors[1], lw=2.4, label=type_labels[1]),
+        Line2D([0], [0], color=type_colors[2], lw=2.4, label=type_labels[2]),
+        Line2D([0], [0], color=type_colors[0], lw=2.4, label=type_labels[0]),
+        Line2D([0], [0], color="k", ls=":", lw=1.4, label="27-site cell"),
+        Line2D([0], [0], color="#444444", lw=1.4, marker=">", markersize=6, label=r"bond.log ref. ($i\to j$)"),
+        Line2D([0], [0], color="none", marker="o", markerfacecolor="#111111",
+               markeredgecolor="black", markersize=8.5, label="Hexagon (1–18)"),
+        Line2D([0], [0], color="none", marker="s", markerfacecolor="#ff9800",
+               markeredgecolor="black", markersize=8.5, label="Bridge (19–27)"),
+    ]
+
+    ax.set_xlabel(r"$x / a_{\mathrm{nn}}$", fontsize=12)
+    ax.set_ylabel(r"$y / a_{\mathrm{nn}}$", fontsize=12)
+    ax.set_xlim(-3.45, 6.45)
+    ax.set_ylim(-0.28, 5.45)
     ax.set_aspect("equal")
     ax.grid(True, alpha=0.25)
-    ax.legend(loc="best")
+    ax.legend(handles=handles, loc="upper right", fontsize=9.5, framealpha=0.92)
     plt.tight_layout()
 
     if save_path:
-        plt.savefig(save_path, dpi=250, bbox_inches="tight")
+        plt.savefig(save_path, dpi=300, bbox_inches="tight")
+        plt.close(fig)
         plt.close(fig)
     else:
         plt.show()

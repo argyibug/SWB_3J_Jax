@@ -6,13 +6,17 @@
 - 单通道 / 多通道动态自旋结构因子热力图 (plot_spectral_intensity, plot_multiple_spectral_channels)
 - 2D 静态自旋结构因子 S(k_x/π, k_y/π) 热力图 + 三重布里渊区六边形叠加 (plot_static_ssf_2d, 对照论文 Fig. 2)
 - 有序相 -> 无序相参数扫描诊断图 (plot_phase_transition_scan, 对照论文 Fig. 3)
+- 最低能量 ansatz 相图 (离散 J1 x J2 热图, plot_ansatz_phase_diagram_2d)
 - 单动量点一维频谱 (plot_momentum_point_spectrum)
 """
 
 from typing import Dict, List, Optional, Tuple
 import numpy as np
 import matplotlib.pyplot as plt
-import seaborn as sns
+try:
+    import seaborn as sns
+except ImportError:
+    sns = None
 
 from lattice_utils import get_bz_hexagons_cart, get_kagome9_tiled_hexagons, CHARACTERISTIC_Q_RLU, rlu_to_cartesian
 
@@ -20,7 +24,8 @@ try:
     plt.style.use("seaborn-v0_8-whitegrid")
 except Exception:
     pass
-sns.set_palette("husl")
+if sns is not None:
+    sns.set_palette("husl")
 
 
 def create_publication_ready_plots():
@@ -260,11 +265,23 @@ def plot_phase_transition_scan(
     x = np.asarray(scan_data[x_key], dtype=float)
     fig, axes = plt.subplots(2, 2, figsize=figsize, sharex=True)
 
-    # 1. 基态能量
+    # 1. 基态能量 (若含 1/N 修正则同图对比 E_SP 与 E_SP + eps1)
     ax = axes[0, 0]
-    ax.plot(x, scan_data["energy_per_site"], "o-", color="#1f5aa6", linewidth=2.0)
+    has_1n = (
+        "energy_total_1overN" in scan_data
+        and np.any(np.isfinite(np.asarray(scan_data["energy_total_1overN"], dtype=float)))
+    )
+    ax.plot(x, scan_data["energy_per_site"], "o-", color="#1f5aa6", linewidth=2.0, label=r"$E_{\mathrm{SP}} / N$")
+    if has_1n:
+        ax.plot(
+            x, scan_data["energy_total_1overN"], "s--", color="#d62728", linewidth=2.0,
+            label=r"$E_{\mathrm{tot}} / N$ (SP + $1/N$)",
+        )
+        ax.legend(loc="best", fontsize=9)
+        ax.set_title("Ground-State Energy per Site (SP vs SP + 1/N)")
+    else:
+        ax.set_title("Mean-Field Energy per Site")
     ax.set_ylabel(r"$E / N$ ($J_{\bigcirc}$)")
-    ax.set_title("Mean-Field Energy per Site")
     ax.grid(True, alpha=0.3)
 
     # 2. 最小自旋子能隙与凝聚密度
@@ -299,6 +316,85 @@ def plot_phase_transition_scan(
     ax.legend(loc="best")
     ax.grid(True, alpha=0.3)
 
+    fig.suptitle(title, fontsize=14)
+    plt.tight_layout()
+    if save_path:
+        plt.savefig(save_path, dpi=300, bbox_inches="tight")
+        plt.close(fig)
+    return fig
+
+
+def plot_phase_transition_scan_2d(
+    scan_data: Dict[str, np.ndarray],
+    x_key: str = "J1",
+    y_key: str = "J2",
+    title: str = "3J Kagome 2D Phase Scan (27-site SBMFT, J1 x J2)",
+    figsize: Optional[Tuple[int, int]] = None,
+    show_points: Optional[bool] = None,
+    save_path: Optional[str] = None,
+) -> plt.Figure:
+    """绘制 (J1, J2) 二维网格扫描的物理量热图（默认 9 面板；含 1/N 修正时自动扩展为 11 面板）。
+
+    `scan_data[x_key]`、`scan_data[y_key]` 分别为横轴、纵轴的采样坐标 (长度 n_x、n_y)；
+    `energy_per_site`、`spinon_gap`、`condensate_density`、`lam_H_mean`、`lam_B_mean`、
+    `S_K1`、`S_K2`、`S_M1`、`S_M2`（及可选 `eps1_216_reg`、`energy_total_1overN`）
+    为形状 (n_x, n_y) 的二维数组，按 x 索引在前。
+    `show_points=None` 时仅在粗网格 (<=25x25) 叠加采样点圆圈，避免高密网格视觉遮挡。
+    """
+    x = np.asarray(scan_data[x_key], dtype=float).ravel()
+    y = np.asarray(scan_data[y_key], dtype=float).ravel()
+    if show_points is None:
+        show_points = len(x) <= 25 and len(y) <= 25
+    panels = [
+        ("energy_per_site", "Mean-Field Energy per Site", r"$E_{\mathrm{SP}}/N\ (J_{\bigcirc})$"),
+        ("spinon_gap", r"Spinon Gap $\Delta_{\min}$", r"$\Delta_{\min}$"),
+        ("condensate_density", r"Condensate Density $n_c$", r"$n_c$"),
+        ("S_K1", r"Order Structure Factor $S(\mathbf{K}_1)$", r"$S(\mathbf{K}_1)$"),
+        ("S_K2", r"Order Structure Factor $S(\mathbf{K}_2)$", r"$S(\mathbf{K}_2)$"),
+        ("S_M1", r"Disordered Diagnostics $S(\mathbf{M}_1)$", r"$S(\mathbf{M}_1)$"),
+        ("S_M2", r"Disordered Diagnostics $S(\mathbf{M}_2)$", r"$S(\mathbf{M}_2)$"),
+        ("lam_H_mean", r"Mean Lagrange Multiplier $\langle\lambda_H\rangle$", r"$\langle\lambda_H\rangle$"),
+        ("lam_B_mean", r"Mean Lagrange Multiplier $\langle\lambda_B\rangle$", r"$\langle\lambda_B\rangle$"),
+    ]
+    has_1n = (
+        "eps1_216_reg" in scan_data
+        and "energy_total_1overN" in scan_data
+        and np.any(np.isfinite(np.asarray(scan_data["energy_total_1overN"], dtype=float)))
+    )
+    if has_1n:
+        panels.extend([
+            ("eps1_216_reg", r"$1/N$ Fluctuation Energy $\varepsilon_{0,\mathrm{reg}}^{(1)}$", r"$\varepsilon_1\ (J_{\bigcirc})$"),
+            ("energy_total_1overN", r"Total Energy $E_{\mathrm{SP}} + \varepsilon_{0,\mathrm{reg}}^{(1)}$", r"$E_{\mathrm{tot}}/N\ (J_{\bigcirc})$"),
+        ])
+    nrows = 4 if has_1n else 3
+    if figsize is None:
+        figsize = (19, 18) if has_1n else (19, 14)
+    fig, axes = plt.subplots(nrows, 3, figsize=figsize)
+    axes_flat = axes.ravel()
+    for ax, (key, panel_title, cbar_label) in zip(axes_flat, panels):
+        z = np.asarray(scan_data[key], dtype=float)
+        if z.shape != (len(x), len(y)):
+            raise ValueError(f"scan_data['{key}'] 形状应为 {(len(x), len(y))}，实际为 {z.shape}")
+        if len(x) >= 2 and len(y) >= 2:
+            mesh = ax.pcolormesh(x, y, z.T, shading="nearest", cmap="viridis")
+            if show_points:
+                xx, yy = np.meshgrid(x, y, indexing="ij")
+                ax.scatter(
+                    xx.ravel(), yy.ravel(), s=10, facecolors="none",
+                    edgecolors="white", linewidths=0.6, alpha=0.7,
+                )
+        else:
+            # 退化为单行/单列/单点时 pcolormesh 无法画出，改用带颜色的方块散点
+            xx, yy = np.meshgrid(x, y, indexing="ij")
+            mesh = ax.scatter(xx.ravel(), yy.ravel(), c=z.ravel(), cmap="viridis", marker="s", s=400)
+        cbar = fig.colorbar(mesh, ax=ax)
+        cbar.set_label(cbar_label)
+        ax.set_xlabel(rf"${x_key} / J_{{\bigcirc}}$")
+        ax.set_ylabel(rf"${y_key} / J_{{\bigcirc}}$")
+        ax.set_title(panel_title)
+        ax.grid(False)
+    for ax in axes_flat[len(panels):]:
+        ax.set_visible(False)
     fig.suptitle(title, fontsize=14)
     plt.tight_layout()
     if save_path:
@@ -345,3 +441,151 @@ def plot_momentum_point_spectrum(
         plt.savefig(save_path, dpi=300, bbox_inches="tight")
         plt.close(fig)
     return fig, ax
+
+
+def plot_ansatz_phase_diagram_2d(
+    scan_data: Dict[str, np.ndarray],
+    x_key: str = "J1",
+    y_key: str = "J2",
+    ansatz_order: Tuple[str, ...] = ("order13", "sqrt3", "q0"),
+    colors: Optional[Dict[str, str]] = None,
+    display_names: Optional[Dict[str, str]] = None,
+    title: Optional[str] = None,
+    note: Optional[str] = None,
+    figsize: Tuple[float, float] = (10.8, 8.2),
+    annotate: Optional[bool] = None,
+    save_path: Optional[str] = None,
+) -> plt.Figure:
+    """绘制二维网格扫描的最低能量 ansatz 相图（离散 heatmap）。
+
+    每个格点按其 ``scan_data["ansatz"]``（auto 选出的能量最低、满足约束的 ansatz）
+    着色: 默认 order13 为蓝色、sqrt3 为橙色、q0 (q=0) 为绿色。
+    ``scan_data[x_key]``、``scan_data[y_key]`` 是长度 n_x、n_y 的横纵坐标；
+    ``ansatz`` 为形状 (n_x, n_y) 的字符串数组，按 x 索引在前。
+    ``note`` 若非空，会作为额外一行附加在标题下方（用于标注着色规则）。
+    ``annotate=None`` 时在 <=20x20 网格自动开启文字标注，高密网格自动关闭。
+    """
+    from matplotlib.colors import BoundaryNorm, ListedColormap
+    from matplotlib.patches import Patch
+    from matplotlib.ticker import FormatStrFormatter, MaxNLocator
+
+    if colors is None:
+        colors = {"order13": "#1f77b4", "sqrt3": "#ff7f0e", "q0": "#2ca02c"}
+    if display_names is None:
+        display_names = {"order13": "order13", "sqrt3": "sqrt3", "q0": "q=0"}
+    missing_colors = [name for name in ansatz_order if name not in colors]
+    if missing_colors:
+        raise ValueError(f"缺少 ansatz 颜色配置: {missing_colors}")
+
+    x = np.asarray(scan_data[x_key], dtype=float).ravel()
+    y = np.asarray(scan_data[y_key], dtype=float).ravel()
+    labels = np.asarray(scan_data["ansatz"], dtype=object).astype(str)
+    if labels.shape != (len(x), len(y)):
+        raise ValueError(
+            f"scan_data['ansatz'] 形状应为 {(len(x), len(y))}，实际为 {labels.shape}"
+        )
+    unknown = sorted(set(labels.ravel()) - set(ansatz_order))
+    if unknown:
+        raise ValueError(
+            f"scan_data['ansatz'] 中出现未配置的类别 {unknown}，已配置类别为 {tuple(ansatz_order)}"
+        )
+
+    if annotate is None:
+        annotate = len(x) <= 20 and len(y) <= 20
+
+    def _cell_edges(coords: np.ndarray) -> np.ndarray:
+        if len(coords) == 1:
+            return np.array([coords[0] - 0.05, coords[0] + 0.05], dtype=float)
+        mids = 0.5 * (coords[:-1] + coords[1:])
+        first = coords[0] - 0.5 * (coords[1] - coords[0])
+        last = coords[-1] + 0.5 * (coords[-1] - coords[-2])
+        return np.concatenate([[first], mids, [last]])
+
+    code = np.full(labels.shape, -1, dtype=int)
+    for i, name in enumerate(ansatz_order):
+        code[labels == name] = i
+    cmap = ListedColormap([colors[name] for name in ansatz_order])
+    norm = BoundaryNorm(np.arange(-0.5, len(ansatz_order) + 0.5, 1.0), cmap.N)
+
+    x_edges = _cell_edges(x)
+    y_edges = _cell_edges(y)
+    grid_lw = 1.0 if max(len(x), len(y)) <= 25 else 0.25
+
+    fig, ax = plt.subplots(figsize=figsize)
+    ax.pcolormesh(
+        x_edges, y_edges, code.T, cmap=cmap, norm=norm,
+        edgecolors="#f2f2f2", linewidth=grid_lw,
+    )
+
+    ax.set_xlim(float(x_edges.min()), float(x_edges.max()))
+    ax.set_ylim(float(y_edges.min()), float(y_edges.max()))
+    ax.set_aspect("equal")
+    if len(x) <= 20:
+        ax.set_xticks(x)
+        ax.set_xticklabels([f"{v:g}" for v in x])
+    else:
+        ax.xaxis.set_major_locator(MaxNLocator(nbins=10))
+        ax.xaxis.set_major_formatter(FormatStrFormatter("%g"))
+    if len(y) <= 20:
+        ax.set_yticks(y)
+        ax.set_yticklabels([f"{v:g}" for v in y])
+    else:
+        ax.yaxis.set_major_locator(MaxNLocator(nbins=10))
+        ax.yaxis.set_major_formatter(FormatStrFormatter("%g"))
+
+    def _axis_label(key: str) -> str:
+        if key[:1] == "J" and key[1:].isdigit():
+            return rf"${key[0]}_{{{key[1:]}}} / J_{{\bigcirc}}$"
+        return rf"${key}$"
+
+    ax.set_xlabel(_axis_label(x_key), fontsize=13)
+    ax.set_ylabel(_axis_label(y_key), fontsize=13)
+    ax.tick_params(labelsize=10)
+    ax.grid(False)
+
+    if annotate:
+        for ix in range(len(x)):
+            for iy in range(len(y)):
+                name = labels[ix, iy]
+                ax.text(
+                    x[ix], y[iy], display_names.get(name, name),
+                    ha="center", va="center", fontsize=7.5, fontweight="semibold",
+                    color="white" if name == "order13" else "black",
+                )
+
+    if title is None:
+        meta_parts = []
+        if "Jh" in scan_data:
+            meta_parts.append(f"Jh={float(scan_data['Jh']):g}")
+        if "S" in scan_data:
+            meta_parts.append(f"S={float(scan_data['S']):g}")
+        if "L1" in scan_data:
+            l1 = int(scan_data["L1"])
+            meta_parts.append(f"L1={l1}, N_s={27 * l1 * l1}")
+        if "mode" in scan_data:
+            meta_parts.append(str(scan_data["mode"]))
+        subtitle = ", ".join(meta_parts)
+        title = "Lowest-Energy Ansatz Phase Diagram (J1–J2)"
+        if subtitle:
+            title += f"\n{subtitle}"
+    if note:
+        title = f"{title}\n{note}" if title else note
+    ax.set_title(title, fontsize=13, pad=12)
+
+    handles = [
+        Patch(
+            facecolor=colors[name], edgecolor="#444444", linewidth=0.8,
+            label=f"{display_names.get(name, name)}  (n={int((labels == name).sum())})",
+        )
+        for name in ansatz_order
+    ]
+    ax.legend(
+        handles=handles, loc="center left", bbox_to_anchor=(1.02, 0.5),
+        title="Lowest-energy ansatz", title_fontsize=10, fontsize=10.5, frameon=True,
+    )
+
+    plt.tight_layout()
+    if save_path:
+        plt.savefig(save_path, dpi=300, bbox_inches="tight")
+        plt.close(fig)
+    return fig
